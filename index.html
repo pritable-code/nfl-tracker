@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NFL Paper-Bet-Tracker</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#17202a;--mut:#667385;--line:#dde2e8;--acc:#1457c0;--good:#13743c;--bad:#b3261e}
+@media(prefers-color-scheme:dark){:root{--bg:#10151b;--card:#19212a;--ink:#e7ecf2;--mut:#98a6b5;--line:#2c3744;--acc:#72a7ff;--good:#5fd08d;--bad:#ff8a80}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+header{position:sticky;top:0;background:var(--card);border-bottom:1px solid var(--line);display:flex;gap:4px;padding:8px;z-index:2;overflow-x:auto}
+main{max-width:900px;margin:auto;padding:10px}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px;overflow-x:auto}
+h1{font-size:19px;margin:6px 0 10px}h2{font-size:15px;margin:0 0 8px}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+button,input,select,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:7px;padding:7px 10px}
+button{cursor:pointer}button.pri{background:var(--acc);border-color:var(--acc);color:var(--bg);font-weight:600}button.on{border-color:var(--acc);color:var(--acc)}
+input,textarea{width:100%}label{display:block;font-size:13px;color:var(--mut)}
+.grid{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.mkt{border-top:1px solid var(--line);padding-top:8px}.game{display:block;width:100%;text-align:left;margin-bottom:6px}
+.mut{color:var(--mut);font-size:12px}.good{color:var(--good)}.bad{color:var(--bad)}a{color:var(--acc)}
+#msg{position:fixed;bottom:10px;left:10px;right:10px;max-width:600px;margin:auto;background:var(--ink);color:var(--bg);padding:10px;border-radius:8px;display:none;z-index:3}
+</style>
+</head>
+<body>
+<header id="nav" hidden></header>
+<main id="app">Lädt …</main>
+<div id="msg" role="status"></div>
+
+<script id="logic">
+// ---- Reine Berechnungen ----
+const MARKETS={h2h:'Moneyline',spread:'Spread',total:'Over/Under',tt_home:'Team Total Heim',tt_away:'Team Total Auswärts'};
+const played=g=>g.home_score!=null&&g.away_score!=null;
+function record(games,team,where){
+  let w=0,l=0,t=0;
+  for(const g of games){
+    if(!played(g))continue;
+    const home=g.home_team===team;
+    if(!home&&g.away_team!==team)continue;
+    if(where&&(g.location==='Neutral'||(where==='home')!==home))continue;
+    const d=(g.home_score-g.away_score)*(home?1:-1);
+    d>0?w++:d<0?l++:t++;
+  }
+  return {w,l,t,pct:(w+l+t)?(w+t/2)/(w+l+t):0,text:`${w}-${l}${t?'-'+t:''}`};
+}
+const DIVISIONS={'AFC East':['BUF','MIA','NE','NYJ'],'AFC North':['BAL','CIN','CLE','PIT'],'AFC South':['HOU','IND','JAX','TEN'],'AFC West':['DEN','KC','LAC','LV'],
+ 'NFC East':['DAL','NYG','PHI','WAS'],'NFC North':['CHI','DET','GB','MIN'],'NFC South':['ATL','CAR','NO','TB'],'NFC West':['ARI','LA','SEA','SF']};
+const divisionOf=t=>Object.keys(DIVISIONS).find(d=>DIVISIONS[d].includes(t));
+// Vereinfacht: Siegquote, dann Divisionsquote (keine offiziellen Tiebreaker).
+function standings(games,div){
+  const reg=games.filter(g=>g.game_type==='REG'),ts=DIVISIONS[div];
+  const inDiv=reg.filter(g=>ts.includes(g.home_team)&&ts.includes(g.away_team));
+  return ts.map(t=>({team:t,all:record(reg,t),home:record(reg,t,'home'),away:record(reg,t,'away'),div:record(inDiv,t)}))
+    .sort((a,b)=>b.all.pct-a.all.pct||b.div.pct-a.div.pct||a.team.localeCompare(b.team));
+}
+const noVig=(a,b)=>(1/a)/(1/a+1/b);
+function summary(bets){
+  const done=bets.filter(b=>b.result),clv=bets.filter(b=>b.clv!=null).map(Number),pts=bets.filter(b=>b.clv_points!=null).map(b=>Number(b.clv_points));
+  const staked=done.reduce((s,b)=>s+Number(b.stake),0),profit=done.reduce((s,b)=>s+Number(b.profit),0);
+  const avg=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null;
+  return {n:bets.length,open:bets.length-done.length,w:done.filter(b=>b.result==='win').length,l:done.filter(b=>b.result==='loss').length,
+    p:done.filter(b=>b.result==='push').length,profit,units:done.reduce((s,b)=>s+Number(b.profit)/Number(b.stake),0),roi:staked?profit/staked:null,
+    clv:avg(clv),clvN:clv.length,pts:avg(pts),ptsN:pts.length};
+}
+// Mittlere Abweichung deines Tipps und der Closing Line vom Ergebnis (nur Spiele mit beidem).
+function tipError(tips,games,odds){
+  const defs=[['spread','Spread','fair_spread',g=>g.away_score-g.home_score],['total','Total','fair_total',g=>g.home_score+g.away_score],
+    ['tt_home','TT Heim','fair_tt_home',g=>g.home_score],['tt_away','TT Auswärts','fair_tt_away',g=>g.away_score],
+    ['h2h','Siegwahrsch. (Brier)','home_win_prob',g=>g.home_score>g.away_score?1:0]];
+  return defs.map(([m,label,field,actual])=>{
+    let n=0,mine=0,close=0,gap=0;
+    for(const t of tips){
+      const g=games[t.game_id];if(!g||!played(g)||!t.blind)continue;
+      if(m==='h2h'&&g.home_score===g.away_score)continue;
+      const k=Date.parse(g.kickoff);
+      const c=odds.filter(o=>o.game_id===t.game_id&&o.market===m&&Date.parse(o.fetched_at)<=k&&Date.parse(o.fetched_at)>=k-18e5)
+        .sort((a,b)=>Date.parse(b.fetched_at)-Date.parse(a.fetched_at))[0];
+      if(!c)continue;
+      const y=actual(g),a=m==='h2h'?t[field]/100:Number(t[field]),b=m==='h2h'?noVig(c.price_a,c.price_b):Number(c.line);
+      const err=m==='h2h'?x=>(x-y)**2:x=>Math.abs(x-y);
+      n++;mine+=err(a);close+=err(b);gap+=Math.abs(a-b);
+    }
+    return {label,n,mine:n?mine/n:null,close:n?close/n:null,gap:n?(m==='h2h'?gap/n*100:gap/n):null};
+  });
+}
+function csv(rows){
+  if(!rows.length)return '';
+  const keys=Object.keys(rows[0]);
+  const cell=v=>{let s=v==null?'':String(v);if(/^[=+\-@]/.test(s)&&isNaN(Number(s)))s="'"+s;return /[";\n]/.test(s)?`"${s.replace(/"/g,'""')}"`:s};
+  return [keys.join(';'),...rows.map(r=>keys.map(k=>cell(r[k])).join(';'))].join('\n');
+}
+</script>
+
+<script>
+// ---- HIER DEINE ZWEI WERTE EINTRAGEN (README, Schritt 5). Niemals den service_role/secret Key! ----
+const SUPABASE_URL = 'https://vxbssssgqfmfevfhbuzr.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_7esFsN34POoIfrhpAZmvRg_yQMO1Op6';
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const $=s=>document.querySelector(s);
+const app=$('#app');
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=(v,d=2)=>v==null?'–':Number(v).toLocaleString('de-DE',{maximumFractionDigits:d});
+const signed=v=>v==null?'–':(v>0?'+':'')+num(v);
+const pct=v=>v==null?'–':num(v*100,1)+' %';
+const when=v=>v?new Date(v).toLocaleString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'–';
+const table=(head,rows)=>`<table><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</table>`;
+let sb,settings,toastTimer,state={view:'games',season:null,week:null,game:null};
+
+function toast(t){const m=$('#msg');m.textContent=t;m.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>m.style.display='none',6000)}
+async function q(promise){const {data,error}=await promise;if(error)throw new Error(error.message);return data}
+async function all(build){let out=[];for(let i=0;;i+=1000){const d=await q(build().range(i,i+999));out=out.concat(d);if(d.length<1000)return out}}
+async function fn(body){
+  const {data,error}=await sb.functions.invoke('dynamic-worker',{body});
+  if(error){let m=error.message;try{m=(await error.context.json()).error||m}catch{}throw new Error(m)}
+  return data;
+}
+async function run(button,work){button.disabled=true;try{await work()}catch(e){toast(e.message)}finally{button.disabled=false}}
+
+async function start(){
+  if(SUPABASE_URL.includes('PROJEKT')){app.innerHTML='<section><h2>Einrichtung fehlt</h2>Trage SUPABASE_URL und SUPABASE_KEY in index.html ein (README, Schritt 5).</section>';return}
+  sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+  const {data:{session}}=await sb.auth.getSession();
+  if(!session)return login();
+  settings=(await q(sb.from('settings').select('*').maybeSingle()));
+  if(!settings){
+    const {data,error}=await sb.from('settings').insert({}).select().single();
+    if(error){app.innerHTML=`<section><h2>Kein Zugriff</h2>Dein Nutzer steht noch nicht in app_users (README, Schritt 3).<p class="mut">User-ID: ${esc(session.user.id)}</p></section>`;return}
+    settings=data;
+  }
+  render();
+}
+function login(){
+  app.innerHTML=`<section><h2>Anmelden</h2><form id="f" class="grid"><input id="mail" type="email" placeholder="E-Mail" required autocomplete="username"><input id="pw" type="password" placeholder="Passwort" required autocomplete="current-password"><button class="pri">Anmelden</button></form></section>`;
+  $('#f').onsubmit=e=>{e.preventDefault();run(e.submitter,async()=>{await q(sb.auth.signInWithPassword({email:$('#mail').value,password:$('#pw').value}));await start()})};
+}
+async function render(){
+  const nav=$('#nav');nav.hidden=false;
+  nav.innerHTML=[['games','Spiele'],['bets','Bets'],['stats','Auswertung'],['setup','Setup']].map(([v,l])=>`<button data-v="${v}" class="${state.view===v?'on':''}">${l}</button>`).join('');
+  nav.querySelectorAll('button').forEach(b=>b.onclick=()=>{state.view=b.dataset.v;state.game=null;render()});
+  app.innerHTML='Lädt …';
+  try{await ({games:state.game?viewGame:viewGames,bets:viewBets,stats:viewStats,setup:viewSetup})[state.view]()}
+  catch(e){app.innerHTML=`<section class="bad">${esc(e.message)}</section>`}
+}
+
+async function viewGames(){
+  if(!state.season){
+    const next=await q(sb.from('games').select('season,week').is('home_score',null).gte('kickoff',new Date(Date.now()-864e5).toISOString()).order('kickoff').limit(1));
+    const last=next.length?next:await q(sb.from('games').select('season,week').order('kickoff',{ascending:false}).limit(1));
+    if(!last.length){app.innerHTML='<section>Noch keine Spiele. Öffne „Setup“ und lade die NFL-Daten.</section>';return}
+    ({season:state.season,week:state.week}=last[0]);
+  }
+  const games=await q(sb.from('games').select('*').eq('season',state.season).eq('week',state.week).order('kickoff'));
+  app.innerHTML=`<h1>Saison ${state.season}</h1><div class="row"><button id="prev" aria-label="Vorige Woche">‹</button><b>Woche ${state.week}</b><button id="next" aria-label="Nächste Woche">›</button></div>`+
+    (games.map(g=>`<button class="game" data-id="${esc(g.game_id)}"><b>${esc(g.away_team)} @ ${esc(g.home_team)}</b> ${played(g)?`${g.away_score}:${g.home_score}`:''}<br><span class="mut">${when(g.kickoff)}</span></button>`).join('')||'<section>Keine Spiele in dieser Woche.</section>');
+  $('#prev').onclick=()=>{state.week=Math.max(1,state.week-1);render()};
+  $('#next').onclick=()=>{state.week=Math.min(22,state.week+1);render()};
+  app.querySelectorAll('.game').forEach(b=>b.onclick=()=>{state.game=b.dataset.id;render()});
+}
+
+async function viewGame(){
+  const g=await q(sb.from('games').select('*').eq('game_id',state.game).single());
+  const A=g.away_team,H=g.home_team,since=g.season-5;
+  const [hist,seasonGames,h2h,injAll,news,tip]=await Promise.all([
+    all(()=>sb.from('games').select('*').gte('season',since).lte('season',g.season).or(`home_team.in.(${A},${H}),away_team.in.(${A},${H})`).order('game_id')),
+    all(()=>sb.from('games').select('*').eq('season',g.season).lte('week',g.week-(played(g)?0:1)).order('game_id')),
+    all(()=>sb.from('games').select('*').or(`and(home_team.eq.${H},away_team.eq.${A}),and(home_team.eq.${A},away_team.eq.${H})`).order('kickoff',{ascending:false})),
+    q(sb.from('injuries').select('*').eq('season',g.season).in('team',[A,H]).lte('week',g.week).order('week',{ascending:false})),
+    q(sb.from('news').select('*').in('team',[A,H]).order('published',{ascending:false}).limit(30)),
+    q(sb.from('tips').select('*').eq('game_id',g.game_id).maybeSingle())]);
+  const before=hist.filter(x=>x.kickoff<g.kickoff),meet=h2h.filter(x=>played(x)&&x.kickoff<g.kickoff);
+  const injWeek=t=>injAll.find(i=>i.team===t)?.week;
+  const injuries=injAll.filter(i=>i.week===injWeek(i.team)&&(i.report_status||i.practice_status!=='Full Participation in Practice'));
+  const open=new Date(g.kickoff)>new Date();
+  const visible=!!tip||!settings.blind_mode||!open;
+  if(visible&&!tip&&open)await q(sb.from('odds_seen').upsert({game_id:g.game_id},{onConflict:'user_id,game_id',ignoreDuplicates:true}));
+  const odds=visible?await q(sb.from('odds').select('*').eq('game_id',g.game_id).order('fetched_at',{ascending:false}).limit(200)):[];
+  const latest={};for(const o of odds)if((open||o.fetched_at<=g.kickoff)&&!latest[o.market])latest[o.market]=o;
+
+  const seasons=[...new Set(before.map(x=>x.season))].sort((a,b)=>b-a);
+  const recRows=[];
+  for(const s of seasons)for(const t of [A,H]){const gs=before.filter(x=>x.season===s&&x.game_type==='REG');
+    recRows.push([s,t,record(gs,t).text,record(gs,t,'home').text,record(gs,t,'away').text])}
+  const divs=[...new Set([divisionOf(A),divisionOf(H)])];
+  const standTable=gs=>divs.map(d=>`<p><b>${d}</b></p>`+table(['Team','Gesamt','Home','Away','Division'],standings(gs,d).map(r=>[r.team,r.all.text,r.home.text,r.away.text,r.div.text]))).join('');
+  const split=home=>{const away=home===H?A:H,gs=meet.filter(x=>x.home_team===home&&x.location!=='Neutral');
+    return `<p><b>In ${home}:</b> ${home} ${record(gs,home).text} gegen ${away} (seit 1999)</p>`};
+  const search=t=>`https://news.google.com/search?q=${encodeURIComponent(`${t} NFL (coach OR coordinator OR "general manager" OR owner) when:14d`)}&hl=en-US&gl=US&ceid=US:en`;
+  const coach=t=>{const now=g.home_team===t?g.home_coach:g.away_coach;
+    const prev=before.filter(x=>x.season===g.season-1).sort((a,b)=>b.kickoff.localeCompare(a.kickoff))[0];
+    const old=prev&&(prev.home_team===t?prev.home_coach:prev.away_coach);
+    return `<p><b>${t}</b> Head Coach: ${esc(now||'–')}${old&&now&&old!==now?` <span class="bad">(neu seit letzter Saison, vorher ${esc(old)})</span>`:''} · <a href="${search(t)}" target="_blank" rel="noopener">Im Web suchen</a></p>`};
+
+  app.innerHTML=`<div class="row"><button id="back">‹ Woche</button></div><h1>${A} @ ${H}</h1><p class="mut">${when(g.kickoff)} · Woche ${g.week}${g.location==='Neutral'?' · neutraler Ort':''}${played(g)?` · Endstand ${g.away_score}:${g.home_score}`:''}</p>
+  <section id="market"></section>
+  <section><h2>Records (Regular Season vor diesem Spiel)</h2>${table(['Saison','Team','Gesamt','Home','Away'],recRows)}</section>
+  <section><h2>Division Standings ${g.season}</h2>${standTable(seasonGames)}<p class="mut">Vereinfachte Reihung ohne offizielle Tiebreaker.</p>
+    <div class="row"><select id="oldSeason"><option value="">Frühere Saison …</option>${Array.from({length:g.season-2002},(_,i)=>g.season-1-i).map(s=>`<option>${s}</option>`).join('')}</select></div><div id="oldStand"></div></section>
+  <section><h2>Head to Head</h2>${split(H)}${split(A)}${table(['Datum','Spiel','Ergebnis','Art'],meet.map(x=>[x.gameday,`${x.away_team} @ ${x.home_team}${x.location==='Neutral'?' (neutral)':''}`,`${x.away_score}:${x.home_score}`,x.game_type]))}</section>
+  <section><h2>Injuries</h2>${[A,H].map(t=>{const l=injuries.filter(i=>i.team===t),w=injWeek(t);
+    return `<p><b>${t}</b> <span class="mut">${w?`Bericht Woche ${w}${w<g.week?' (noch keiner für dieses Spiel)':''}, geladen ${when(injAll.find(i=>i.team===t).synced_at)}`:'keine Daten'}</span></p>`+
+    (l.length?table(['Spieler','Pos','Status','Verletzung','Training'],l.map(i=>[esc(i.player),esc(i.position),esc(i.report_status||'–'),esc(i.injury||'–'),esc(i.practice_status||'–')])):'')}).join('')}</section>
+  <section><h2>Staff &amp; Organisation</h2>${coach(A)}${coach(H)}<div class="row"><button id="news">Aktualisieren</button><span class="mut">${news.length?'Stand '+when(news.map(n=>n.fetched_at).sort().at(-1)):'noch nicht geladen'}</span></div>
+    ${news.map(n=>`<p><b>${n.team}</b> <a href="${esc(n.url.startsWith('https://')?n.url:'#')}" target="_blank" rel="noopener">${esc(n.headline)}</a> <span class="mut">${when(n.published)}</span></p>`).join('')||'<p class="mut">Keine passenden Meldungen gespeichert.</p>'}</section>`;
+  $('#back').onclick=()=>{state.game=null;render()};
+  $('#news').onclick=e=>run(e.target,async()=>{const r=await fn({action:'news',game_id:g.game_id});await render();toast(`${r.count} passende Meldungen geladen`)});
+  $('#oldSeason').onchange=async e=>{const s=Number(e.target.value);if(!s)return;try{$('#oldStand').innerHTML=standTable(await all(()=>sb.from('games').select('*').eq('season',s).eq('game_type','REG').order('game_id')))}catch(x){toast(x.message)}};
+
+  // Datenstand, der mit jeder Bet gespeichert wird
+  const snapshot={stand:new Date().toISOString(),records:recRows,standings:Object.fromEntries(divs.map(d=>[d,standings(seasonGames,d).map(r=>`${r.team} ${r.all.text}`)])),
+    h2h:{[H+' daheim']:record(meet.filter(x=>x.home_team===H&&x.location!=='Neutral'),H).text,[A+' daheim']:record(meet.filter(x=>x.home_team===A&&x.location!=='Neutral'),A).text},
+    injuries:injuries.map(i=>({team:i.team,woche:i.week,spieler:i.player,status:i.report_status,training:i.practice_status})),
+    news:news.map(n=>({team:n.team,titel:n.headline,url:n.url,datum:n.published})),tip};
+  marketBox(g,tip,latest,visible,open,snapshot);
+}
+
+function marketBox(g,tip,latest,visible,open,snapshot){
+  const box=$('#market'),A=g.away_team,H=g.home_team;
+  let html='<h2>Dein Tipp &amp; Pinnacle-Referenz</h2>';
+  if(!tip&&open)html+=`<form id="tip"><p class="mut">${settings.blind_mode?'Quoten bleiben verdeckt, bis dein Tipp gespeichert ist. Er lässt sich danach nicht ändern.':'Blind-Modus aus: Dieser Tipp zählt nicht als blind.'}</p><div class="grid">
+    <label>Fairer Spread ${H} (z. B. -3.5)<input name="fair_spread" type="number" step="0.5" required></label>
+    <label>Faires Total<input name="fair_total" type="number" step="0.5" min="0" required></label>
+    <label>Team Total ${H}<input name="fair_tt_home" type="number" step="0.5" min="0" required></label>
+    <label>Team Total ${A}<input name="fair_tt_away" type="number" step="0.5" min="0" required></label>
+    <label>Siegwahrscheinlichkeit ${H} in %<input name="home_win_prob" type="number" step="1" min="0" max="100" required></label></div><p><button class="pri">Tipp sperren</button></p></form>`;
+  if(tip)html+=`<p>Dein Tipp${tip.blind?' (blind)':' (nicht blind)'}: Spread ${H} ${signed(tip.fair_spread)} · Total ${num(tip.fair_total)} · TT ${H} ${num(tip.fair_tt_home)} · TT ${A} ${num(tip.fair_tt_away)} · Sieg ${H} ${num(tip.home_win_prob)} %</p>`;
+  if(open)html+=`<div class="row"><button id="odds">Quoten aktualisieren</button></div>`;
+  if(visible){
+    const fields={spread:'fair_spread',total:'fair_total',tt_home:'fair_tt_home',tt_away:'fair_tt_away'};
+    const rows=Object.keys(MARKETS).map(m=>{
+      const o=latest[m],name=m==='tt_home'?'TT '+H:m==='tt_away'?'TT '+A:MARKETS[m];
+      const two=m==='h2h'||m==='spread',sides=two?['away','home']:['over','under'];
+      if(!o)return [name,'–','keine Quote',tip&&fields[m]?'Tipp '+num(tip[fields[m]]):'–',open&&m.startsWith('tt_')?sides.map(s=>`<button data-m="${m}" data-s="${s}" data-manual="1">${s==='over'?'Over':'Under'} manuell</button>`).join(' '):''];
+      const stale=Date.now()-Date.parse(o.fetched_at)>18e5;
+      const price=s=>s==='home'||s==='over'?o.price_a:o.price_b;
+      const label=s=>m==='h2h'?(s==='home'?H:A):m==='spread'?`${s==='home'?H:A} ${signed(s==='home'?Number(o.line):-o.line)}`:`${s==='over'?'Over':'Under'} ${num(o.line)}`;
+      const dev=!tip?'–':m==='h2h'?`${H} ${signed(Number((tip.home_win_prob-noVig(o.price_a,o.price_b)*100).toFixed(1)))} %-Pkt.`:`${signed(Number(tip[fields[m]])-Number(o.line))} Pkt.`;
+      const buttons=!open?'':sides.map(s=>stale?(m.startsWith('tt_')?`<button data-m="${m}" data-s="${s}" data-manual="1">${s==='over'?'Over':'Under'} manuell</button>`:''):`<button data-m="${m}" data-s="${s}" data-id="${o.id}">${esc(label(s))} @ ${num(price(s),3)}</button>`).join(' ');
+      return [name,sides.map(s=>`${esc(label(s))} @ ${num(price(s),3)}`).join('<br>'),`${when(o.fetched_at)}${stale&&open?' <span class="bad">veraltet</span>':''}`,dev,buttons];
+    });
+    html+=rows.map(([name,quote,stand,dev,buttons])=>`<div class="mkt"><b>${name}</b> <span class="mut">${stand}</span><br>${quote==='–'?'':quote.replace('<br>',' · ')+'<br>'}<span class="mut">${tip?(quote==='–'?dev:'Tipp minus Markt: '+dev):''}</span><div class="row">${buttons}</div></div>`).join('');
+  }
+  box.innerHTML=html+'<div id="betform"></div>';
+  const f=$('#tip');
+  if(f)f.onsubmit=e=>{e.preventDefault();const v=Object.fromEntries([...new FormData(f)].map(([k,x])=>[k,Number(x)]));
+    if(!confirm('Tipp endgültig speichern?'))return;
+    run(e.submitter,async()=>{await q(sb.from('tips').insert({...v,game_id:g.game_id}));await render()})};
+  const o=$('#odds');
+  if(o)o.onclick=()=>run(o,async()=>{const r=await fn({action:'odds',game_id:g.game_id});await render();toast(`Abruf fertig. Team Totals: ${r.team_totals} Zeilen. Credits übrig: ${r.remaining??'unbekannt'}`)});
+  box.querySelectorAll('button[data-m]').forEach(b=>b.onclick=()=>{
+    const {m,s,manual,id}=b.dataset,form=$('#betform');
+    form.innerHTML=`<form><p><b>Paper Bet: ${manual?esc(MARKETS[m]+' '+s):esc(b.textContent)}</b> · Einsatz ${num(settings.stake)} €</p><div class="grid">${manual?'<label>Linie<input id="line" type="number" step="0.5" required></label><label>Quote (dezimal)<input id="price" type="number" step="0.001" min="1.001" required></label>':''}</div><label>Begründung<textarea id="reason" rows="3" required></textarea></label><p><button class="pri">Bet loggen</button></p></form>`;
+    form.scrollIntoView({block:'nearest'});
+    form.firstChild.onsubmit=e=>{e.preventDefault();run(e.submitter,async()=>{
+      await q(sb.rpc('place_bet',{p_game:g.game_id,p_market:m,p_side:s,p_reason:$('#reason').value,p_snapshot:snapshot,
+        p_line:manual?Number($('#line').value):null,p_price:manual?Number($('#price').value):null,p_odds_id:id?Number(id):null}));
+      form.innerHTML='';toast('Bet gespeichert')})};
+  });
+}
+
+const betLabel=b=>{const g=b.games,side=b.side==='home'?g.home_team:b.side==='away'?g.away_team:b.side==='over'?'Over':'Under';
+  const m=b.market==='tt_home'?'TT '+g.home_team:b.market==='tt_away'?'TT '+g.away_team:MARKETS[b.market];
+  return `${m}: ${side}${b.line==null?'':' '+(b.market==='spread'?signed(Number(b.line)):num(b.line))}`};
+const loadBets=()=>all(()=>sb.from('bets').select('*,games(*)').order('placed_at',{ascending:false}).order('id'));
+
+async function viewBets(){
+  const bets=await loadBets();
+  const f=state.filter||{market:'',team:'',week:''};
+  const uniq=a=>[...new Set(a)].sort((x,y)=>String(x).localeCompare(String(y),undefined,{numeric:true}));
+  const sel=(k,label,vals,text)=>`<select data-f="${k}" aria-label="${label}"><option value="">${label}</option>${vals.map(v=>`<option value="${esc(v)}" ${String(v)===f[k]?'selected':''}>${esc(text?text(v):v)}</option>`).join('')}</select>`;
+  const list=bets.filter(b=>(!f.market||b.market===f.market)&&(!f.team||[b.games.home_team,b.games.away_team].includes(f.team))&&(!f.week||`${b.games.season} W${b.games.week}`===f.week));
+  app.innerHTML=`<h1>Bet-Log</h1><div class="row">${sel('market','Alle Märkte',uniq(bets.map(b=>b.market)),m=>MARKETS[m])}${sel('team','Alle Teams',uniq(bets.flatMap(b=>[b.games.home_team,b.games.away_team])))}${sel('week','Alle Wochen',uniq(bets.map(b=>`${b.games.season} W${b.games.week}`)))}<button id="exp">CSV-Export</button></div>`+
+  (list.map(b=>`<section><b>${esc(b.games.away_team)} @ ${esc(b.games.home_team)}</b> <span class="mut">W${b.games.week} · ${when(b.placed_at)}</span><br>${esc(betLabel(b))} @ ${num(b.price,3)} · ${num(b.stake)} € · <span class="${b.result==='win'?'good':b.result==='loss'?'bad':''}">${b.result?`${b.result} ${signed(Number(b.profit))} €`:'offen'}</span><br>
+    <span class="mut">CLV ${b.clv!=null?pct(Number(b.clv)):b.clv_points!=null?signed(Number(b.clv_points))+' Pkt.':'–'} · ${b.blind?'blind':'nicht blind'} · Quelle ${esc(b.source)}</span><p>${esc(b.reason)}</p>
+    <details><summary class="mut">Datenstand beim Placing</summary><pre style="white-space:pre-wrap;font-size:11px">${esc(JSON.stringify(b.snapshot,null,1))}</pre></details>
+    ${new Date(b.games.kickoff)>new Date()?`<button data-del="${b.id}">Löschen (vor Kickoff)</button>`:''}</section>`).join('')||'<section>Keine Bets.</section>');
+  app.querySelectorAll('select[data-f]').forEach(s=>s.onchange=()=>{state.filter={...f,[s.dataset.f]:s.value};render()});
+  app.querySelectorAll('button[data-del]').forEach(b=>b.onclick=()=>confirm('Bet löschen?')&&run(b,async()=>{await q(sb.from('bets').delete().eq('id',b.dataset.del));await render()}));
+  $('#exp').onclick=()=>{
+    const rows=list.map(b=>({placed_at:b.placed_at,season:b.games.season,week:b.games.week,away:b.games.away_team,home:b.games.home_team,market:b.market,side:b.side,line:b.line,price:b.price,stake:b.stake,result:b.result,profit:b.profit,close_line:b.close_line,close_price:b.close_price,clv:b.clv,clv_points:b.clv_points,blind:b.blind,source:b.source,reason:b.reason}));
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+csv(rows)],{type:'text/csv'}));a.download='nfl-bets.csv';a.click()};
+}
+
+async function viewStats(){
+  const [bets,tips]=await Promise.all([loadBets(),all(()=>sb.from('tips').select('*,games(*)').order('game_id'))]);
+  const ids=tips.map(t=>t.game_id);let odds=[];
+  for(let i=0;i<ids.length;i+=50){const part=ids.slice(i,i+50);odds=odds.concat(await all(()=>sb.from('odds').select('*').in('game_id',part).order('id')))}
+  const row=(name,s)=>[name,s.n,`${s.w}-${s.l}-${s.p}`,s.open,signed(Number(s.profit.toFixed(2)))+' €',signed(Number(s.units.toFixed(2))),pct(s.roi),s.clvN?`${pct(s.clv)} (${s.clvN})`:'–',s.ptsN?`${signed(Number(s.pts.toFixed(2)))} (${s.ptsN})`:'–'];
+  const s=summary(bets),errs=tipError(tips,Object.fromEntries(tips.map(t=>[t.game_id,t.games])),odds);
+  app.innerHTML=`<h1>Auswertung</h1><section><h2>Bankroll</h2>${num(Number(settings.bankroll)+s.profit)} € <span class="mut">Start ${num(settings.bankroll)} €</span></section>
+  <section><h2>Paper Bets</h2>${table(['','Bets','W-L-P','Offen','Gewinn','Units','ROI','CLV (n)','Linie Pkt. (n)'],[row('Gesamt',s),...Object.keys(MARKETS).map(m=>row(MARKETS[m],summary(bets.filter(b=>b.market===m)))),row('Blind',summary(bets.filter(b=>b.blind))),row('Nicht blind',summary(bets.filter(b=>!b.blind)))])}
+    <p class="mut">CLV nur bei unveränderter Linie, sonst Punktdifferenz. Beide positiv = besser als Closing. Bei wenigen Bets ist ROI vor allem Zufall.</p></section>
+  <section><h2>Dein Blind-Tipp gegen Closing Line</h2>${table(['Markt','Spiele','Fehler du','Fehler Closing','Abstand zur Closing'],errs.map(e=>[e.label,e.n,num(e.mine,3),num(e.close,3),num(e.gap)]))}<p class="mut">Fehler = Abweichung vom Ergebnis, kleiner ist besser.</p></section>`;
+}
+
+async function viewSetup(){
+  app.innerHTML=`<h1>Setup</h1><section><h2>Einstellungen</h2><form id="s" class="grid"><label>Start-Bankroll €<input id="bank" type="number" min="1" value="${esc(settings.bankroll)}"></label><label>Einsatz pro Bet €<input id="stake" type="number" min="0.5" step="0.5" value="${esc(settings.stake)}"></label><label>Blind-Tipp<select id="blind"><option value="1">an</option><option value="0" ${settings.blind_mode?'':'selected'}>aus</option></select></label><button class="pri">Speichern</button></form></section>
+  <section><h2>NFL-Daten</h2><div class="row"><button id="full">Alles seit 1999 laden</button><button id="now">Laufende Saison laden</button></div></section><button id="out">Abmelden</button>`;
+  $('#s').onsubmit=e=>{e.preventDefault();run(e.submitter,async()=>{settings=await q(sb.from('settings').update({bankroll:Number($('#bank').value),stake:Number($('#stake').value),blind_mode:$('#blind').value==='1'}).eq('user_id',settings.user_id).select().single());toast('Gespeichert')})};
+  for(const [id,full] of [['#full',true],['#now',false]])$(id).onclick=e=>run(e.target,async()=>{toast('Lädt, das dauert etwas …');const r=await fn({action:'sync',full});toast(`${r.games} Spiele, ${r.injuries} Injury-Zeilen. ${r.warnung||''}`)});
+  $('#out').onclick=async()=>{await sb.auth.signOut();location.reload()};
+}
+start().catch(e=>app.innerHTML=`<section class="bad">${esc(e.message)}</section>`);
+</script>
+</body>
+</html>
