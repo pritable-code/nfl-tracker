@@ -1,7 +1,7 @@
 // Edge Function "nfl": holt NFL-Daten, News und Pinnacle-Referenzquoten.
 // Secrets: ODDS_API_KEY, CRON_SECRET. "Verify JWT" ausschalten, die Pruefung passiert hier.
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { gameRows, injuryRows, matchGame, newsRows, oddsRows, type OddsEvent, parseCsv, TEAMS } from "./logic.ts";
+import { altRows, gameRows, injuryRows, matchGame, newsRows, oddsRows, type OddsEvent, parseCsv, TEAMS } from "./logic.ts";
 
 const env = (k: string) => Deno.env.get(k) ?? "";
 const db = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"));
@@ -72,14 +72,25 @@ async function fetchMain() {
   if (rows.length) await check(db.from("odds").insert(rows as never));
   return { rows: rows.length, remaining };
 }
-// Team Totals eines Spiels (1 Credit, wenn Daten geliefert werden)
-async function fetchTeamTotals(gameId: string) {
+// Team Totals eines Spiels (1 Credit, wenn Daten geliefert werden).
+// alt = auch die Nachbarlinien fuer Spread und Team Totals (bis zu 2 Credits mehr, nur bei manuellem Abruf).
+async function fetchTeamTotals(gameId: string, alt = false) {
   const g = await check(db.from("games").select("odds_event_id,kickoff").eq("game_id", gameId).single());
-  if (!g?.odds_event_id || Date.parse(g.kickoff) <= Date.now()) return { rows: 0, remaining: null };
-  const { body, remaining } = await oddsApi(`/events/${g.odds_event_id}/odds`, { markets: "team_totals" });
-  const rows = oddsRows(body as OddsEvent, gameId, new Date().toISOString());
-  if (rows.length) await check(db.from("odds").insert(rows as never));
-  return { rows: rows.length, remaining };
+  if (!g?.odds_event_id || Date.parse(g.kickoff) <= Date.now()) return { rows: 0, alt: 0, remaining: null };
+  const markets = alt ? "team_totals,alternate_spreads,alternate_team_totals" : "team_totals";
+  const { body, remaining } = await oddsApi(`/events/${g.odds_event_id}/odds`, { markets });
+  const at = new Date().toISOString();
+  const rows = oddsRows(body as OddsEvent, gameId, at);
+  let extra: Record<string, unknown>[] = [];
+  if (alt) {
+    const spread = await check(db.from("odds").select("line").eq("game_id", gameId).eq("market", "spread")
+      .eq("is_main", true).order("fetched_at", { ascending: false }).limit(1));
+    const centers: Record<string, number | null | undefined> = { spread: spread?.[0]?.line as number | undefined };
+    for (const r of rows) centers[r.market as string] = r.line as number | null;
+    extra = altRows(body as OddsEvent, gameId, at, centers);
+  }
+  if (rows.length + extra.length) await check(db.from("odds").insert([...rows, ...extra] as never));
+  return { rows: rows.length, alt: extra.length, remaining };
 }
 
 async function fetchNews(teams: string[]) {
@@ -157,8 +168,8 @@ Deno.serve(async (req) => {
       const { count } = await db.from("odds").select("*", { count: "exact", head: true })
         .eq("game_id", game_id).eq("market", "spread").gt("fetched_at", new Date(Date.now() - 5 * 60e3).toISOString());
       const main = count ? { rows: 0, remaining: null } : await fetchMain();
-      const tt = await fetchTeamTotals(game_id);
-      return json({ main: main.rows, team_totals: tt.rows, remaining: tt.remaining ?? main.remaining });
+      const tt = await fetchTeamTotals(game_id, true);
+      return json({ main: main.rows, team_totals: tt.rows, alt: tt.alt, remaining: tt.remaining ?? main.remaining });
     }
     return json({ error: "Unbekannte Aktion" }, 400);
   } catch (e) {
