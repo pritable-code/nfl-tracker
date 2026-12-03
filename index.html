@@ -210,6 +210,17 @@ tr.total td{font-weight:700;border-bottom:2px solid var(--line)}
 #msg.err{background:var(--bad);color:#fff}
 @media(max-width:700px){#msg{bottom:calc(84px + env(safe-area-inset-bottom))}}
 [hidden]{display:none!important}
+.kpi-edit{position:relative;text-align:left;cursor:pointer;font:inherit;color:inherit;width:100%}
+.kpi-edit:hover{border-color:var(--acc)}
+.kpi-edit .pen{position:absolute;top:10px;right:10px;width:15px;height:15px;color:var(--mut)}
+.kpi-edit .pen svg{width:15px;height:15px;display:block}
+dialog{border:0;padding:0;background:transparent;width:calc(100% - 32px);max-width:420px;color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog .card{margin:0}
+.logo-sm{width:24px;height:24px;object-fit:contain;flex:none;vertical-align:middle}
+.trow>span:first-child{display:flex;align-items:center;gap:8px}
+td .logo-sm{width:20px;height:20px;margin-right:6px}
+.hero .tm img{width:56px;height:56px;object-fit:contain;display:block;margin:0 auto 6px}
 </style>
 </head>
 <body>
@@ -314,6 +325,35 @@ const TEAMS={ARI:'Cardinals',ATL:'Falcons',BAL:'Ravens',BUF:'Bills',CAR:'Panther
   HOU:'Texans',IND:'Colts',JAX:'Jaguars',KC:'Chiefs',LA:'Rams',LAR:'Rams',LAC:'Chargers',LV:'Raiders',MIA:'Dolphins',MIN:'Vikings',NE:'Patriots',NO:'Saints',NYG:'Giants',NYJ:'Jets',
   PHI:'Eagles',PIT:'Steelers',SEA:'Seahawks',SF:'49ers',TB:'Buccaneers',TEN:'Titans',WAS:'Commanders',OAK:'Raiders',SD:'Chargers',STL:'Rams'};
 const teamName=t=>TEAMS[t]||'';
+const ESPN={LA:'lar',LAR:'lar',WAS:'wsh'};
+const logo=(t,cls='logo-sm',px=64)=>`<img class="${cls}" alt="" loading="lazy" src="https://a.espncdn.com/combiner/i?img=/i/teamlogos/nfl/500/${ESPN[t]||String(t).toLowerCase()}.png&w=${px}&h=${px}" onerror="this.style.visibility='hidden'">`;
+const bankTile=(profit,sub)=>`<button type="button" class="kpi kpi-edit" id="bankEdit" aria-label="Bankroll bearbeiten"><span class="pen">${ICON.pen}</span><small>Bankroll</small><b>${eur(Number(settings.bankroll)+profit)}</b><span>${sub}</span></button>`;
+function editBankroll(profit){
+  const d=document.createElement('dialog');
+  d.innerHTML=`<form class="card" method="dialog"><div class="card-h"><h2>Bankroll anpassen</h2></div>
+    <div class="seg" id="bkMode" style="margin-bottom:14px"><button type="button" data-v="now" class="on">Aktuell</button><button type="button" data-v="start">Start</button></div>
+    <label class="fld"><span id="bkLbl">Aktuelle Bankroll <i>€</i></span><input id="bkVal" inputmode="decimal"><small class="hint" id="bkHint"></small><small class="err" id="bkErr" hidden></small></label>
+    <div class="two"><button type="button" class="btn" id="bkNo">Abbrechen</button><button class="btn pri" id="bkOk">Speichern</button></div></form>`;
+  document.body.append(d);
+  const start=Number(settings.bankroll);let mode='now';
+  const val=d.querySelector('#bkVal'),hint=d.querySelector('#bkHint'),err=d.querySelector('#bkErr');
+  const fmt=v=>String(Math.round(v*100)/100).replace('.',',');
+  const newStart=()=>{const v=parseNum(val.value);return v==null?null:mode==='now'?v-profit:v};
+  const upd=()=>{const ns=newStart();err.hidden=true;val.classList.remove('inv');
+    hint.textContent=mode==='now'?`Gewinn/Verlust aus Wetten bisher: ${seur(profit)}. Die Start-Bankroll wird damit ${ns==null?'–':eur(ns)}.`
+      :`Gewinn/Verlust aus Wetten bisher: ${seur(profit)}. Die aktuelle Bankroll wird damit ${ns==null?'–':eur(ns+profit)}.`};
+  const setMode=m=>{mode=m;d.querySelectorAll('#bkMode button').forEach(b=>b.classList.toggle('on',b.dataset.v===m));
+    d.querySelector('#bkLbl').innerHTML=(m==='now'?'Aktuelle Bankroll':'Start-Bankroll')+' <i>€</i>';val.value=fmt(m==='now'?start+profit:start);upd()};
+  d.querySelector('#bkMode').onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.v)};
+  val.oninput=upd;
+  d.querySelector('#bkNo').onclick=()=>d.close();
+  d.onclose=()=>d.remove();
+  d.querySelector('form').onsubmit=e=>{e.preventDefault();const ns=newStart();
+    if(ns==null||ns<=0){err.textContent=ns==null?'Bitte eine Zahl eingeben':'Die Start-Bankroll muss größer als 0 sein';err.hidden=false;val.classList.add('inv');return}
+    run(d.querySelector('#bkOk'),async()=>{settings=await q(sb.from('settings').update({bankroll:Math.round(ns*100)/100}).eq('user_id',settings.user_id).select().single());
+      d.close();toast('✓ Bankroll gespeichert');await render()})};
+  setMode('now');d.showModal();val.focus();val.select();
+}
 const RESULT={win:['win','✓ Gewonnen'],loss:['loss','✕ Verloren'],push:['','= Push']};
 const SVG=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const ICON={
@@ -324,6 +364,7 @@ const ICON={
   setup:SVG('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
   download:SVG('<path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/>'),
   refresh:SVG('<path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4"/>'),
+  pen:SVG('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'),
   plus:SVG('<path d="M12 5v14M5 12h14"/>')};
 $('#logo').innerHTML=ICON.ball;
 
@@ -459,7 +500,7 @@ async function viewBets(id){
     ${sel('week','Alle Wochen',uniq(bets.map(b=>`${b.games.season} W${b.games.week}`)).reverse().map(w=>[w,w.replace(' W',' · Woche ')]))}</div>`;
 
   app.innerHTML=`<div class="kpis three">
-      ${kpi('Bankroll',eur(Number(settings.bankroll)+s.profit),`${seur(s.profit)} gesamt`)}
+      ${bankTile(s.profit,`${seur(s.profit)} gesamt`)}
       ${kpi('Yield',pct(s.roi),`${s.w}-${s.l}-${s.p} W-L-P`,cls(s.roi))}
       ${kpi('Offen',String(openL.length),eur(stakeOf(openL)))}</div>
     ${form}
@@ -478,6 +519,7 @@ async function viewBets(id){
   };
   $$('select[data-f]').forEach(x=>x.onchange=()=>{f[x.dataset.f]=x.value;x.classList.toggle('set',!!x.value);drawList()});
   drawList();
+  $('#bankEdit').onclick=()=>editBankroll(s.profit);
   if($('#exp'))$('#exp').onclick=()=>{
     const rows=list.map(b=>({placed_at:b.placed_at,season:b.games.season,week:b.games.week,away:b.games.away_team,home:b.games.home_team,market:b.market,side:b.side,line:b.line,price:b.price,stake:b.stake,result:b.result,profit:b.profit,source:b.source,reason:b.reason}));
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+csv(rows)],{type:'text/csv'}));a.download='nfl-bets.csv';a.click()};
@@ -570,7 +612,7 @@ async function viewStats(id){
   const markets=Object.keys(MARKETS).filter(m=>bets.some(b=>b.market===m));
   app.innerHTML=`<h1>Auswertung</h1>
     <div class="kpis">
-      ${kpi('Bankroll',eur(start+s.profit),`Start ${eur(start)}`)}
+      ${bankTile(s.profit,`Start ${eur(start)}`)}
       ${kpi('Gewinn',seur(s.profit),`${signed(Number(s.units.toFixed(2)))} Units`,cls(s.profit))}
       ${kpi('Yield',pct(s.roi),`auf ${eur(stakeOf(done))} Umsatz`,cls(s.roi))}
       ${kpi('Bilanz',`${s.w}-${s.l}-${s.p}`,hit==null?'W-L-P':`${num(hit*100,1)} % Trefferquote`)}
@@ -580,6 +622,7 @@ async function viewStats(id){
     <section class="card"><div class="card-h"><h2>Nach Markt</h2></div>${table(head,[row('Gesamt',bets,'total'),...markets.map(m=>row(MARKETS[m],bets.filter(b=>b.market===m)))],al)}
       <p class="mut sm" style="margin:12px 0 0">Yield = Gewinn geteilt durch abgerechneten Umsatz. Units = Gewinn in Einsätzen. Bei wenigen Wetten ist der Yield vor allem Zufall.</p></section>
     <section class="card"><div class="card-h"><h2>Nach Woche</h2></div>${table(head,weeks.map(w=>row(w,bets.filter(b=>wk(b)===w))),al)}</section>`;
+  $('#bankEdit').onclick=()=>editBankroll(s.profit);
   if(done.length){
     const order=[...done].sort((a,b)=>a.games.kickoff.localeCompare(b.games.kickoff)||String(a.placed_at).localeCompare(String(b.placed_at)));
     let y=start;
@@ -617,7 +660,7 @@ function drawChart(el,pts,base){
 // ---- Spiele ----
 const lastWeek=s=>s>=2021?22:21;
 const weekName=(s,w)=>{const d=w-(s>=2021?18:17);return d<=0?`Woche ${w}`:['Wild Card','Divisional','Conference','Super Bowl'][d-1]||`Woche ${w}`};
-const teamCell=t=>`<b>${esc(t)}</b> <span class="tn">${esc(teamName(t))}</span>`;
+const teamCell=t=>`${logo(t)}<b>${esc(t)}</b> <span class="tn">${esc(teamName(t))}</span>`;
 
 async function viewGames(id){
   if(!state.maxSeason){
@@ -697,9 +740,9 @@ async function viewGame(id){
 
   app.innerHTML=`<a class="back" href="#games">‹ ${weekName(g.season,g.week)} · ${g.season}</a>
   <section class="card">
-    <div class="hero"><div class="tm"><b>${esc(A)}</b><span>${esc(teamName(A))}</span></div>
+    <div class="hero"><div class="tm">${logo(A,'',112)}<b>${esc(A)}</b><span>${esc(teamName(A))}</span></div>
       <div class="mid">${p?`${g.away_score}:${g.home_score}<small>Endstand</small>`:'@'}</div>
-      <div class="tm"><b>${esc(H)}</b><span>${esc(teamName(H))}</span></div></div>
+      <div class="tm">${logo(H,'',112)}<b>${esc(H)}</b><span>${esc(teamName(H))}</span></div></div>
     <div class="hero-meta">${when(g.kickoff)} · ${weekName(g.season,g.week)}${g.location==='Neutral'?' · neutraler Ort':''}</div>
     ${open?`<div class="hero-act"><a class="btn pri" href="#bets/${encodeURIComponent(g.game_id)}">${ICON.plus} Wette erfassen</a></div>`:''}
     ${myBets.length?`<div class="mine"><h3 style="margin-top:0">Deine Wetten</h3>${myBets.map(b=>`<div><span>${esc(betLabel(b))} @ ${num(b.price,3)} · ${eur(b.stake)}</span>${statusPill(b)}</div>`).join('')}</div>`:''}
