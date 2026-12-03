@@ -96,6 +96,43 @@ export function oddsRows(e: OddsEvent, gameId: string, fetchedAt: string) {
   return out;
 }
 
+// Alternative Linien (is_main = false): je Markt nur die naechste Linie unter und ueber der Hauptlinie.
+// centers: Hauptlinie je Markt (spread = Handicap Heimteam). Viertel-Linien werden ignoriert.
+export function altRows(e: OddsEvent, gameId: string, fetchedAt: string, centers: Record<string, number | null | undefined>) {
+  const book = e.bookmakers?.find((b) => b.key === "pinnacle");
+  const cand: Record<string, Record<string, unknown>[]> = {};
+  for (const m of book?.markets ?? []) {
+    const add = (market: string, a?: Outcome, b?: Outcome) => {
+      const line = a?.point;
+      if (!a || !b || line == null || line * 2 !== Math.round(line * 2)) return;
+      (cand[market] ??= []).push({ game_id: gameId, market, line, price_a: a.price, price_b: b.price,
+        book_updated: m.last_update ?? book!.last_update ?? null, fetched_at: fetchedAt, is_main: false });
+    };
+    if (m.key === "alternate_spreads") {
+      for (const h of m.outcomes.filter((o) => o.name === e.home_team)) {
+        add("spread", h, m.outcomes.find((o) => o.name === e.away_team && o.point === -(h.point ?? NaN)));
+      }
+    }
+    if (m.key === "alternate_team_totals") {
+      for (const [market, t] of [["tt_home", e.home_team], ["tt_away", e.away_team]]) {
+        for (const o of m.outcomes.filter((x) => x.name === "Over" && x.description === t)) {
+          add(market, o, m.outcomes.find((x) => x.name === "Under" && x.description === t && x.point === o.point));
+        }
+      }
+    }
+  }
+  const out: Record<string, unknown>[] = [];
+  for (const [market, rows] of Object.entries(cand)) {
+    const c = centers[market];
+    if (c == null) continue;
+    const ln = (r: Record<string, unknown>) => r.line as number;
+    const below = rows.filter((r) => ln(r) < c).sort((a, b) => ln(b) - ln(a))[0];
+    const above = rows.filter((r) => ln(r) > c).sort((a, b) => ln(a) - ln(b))[0];
+    for (const r of [below, above]) if (r) out.push(r);
+  }
+  return out;
+}
+
 const KEYWORDS = /\b(coach(es|ing)?|coordinator|gm|general manager|owner(ship)?|front office|fire[ds]?|hire[ds]?|hiring|resign\w*|interim|president)\b/i;
 // deno-lint-ignore no-explicit-any
 export const newsRows = (abbr: string, body: any) => {
@@ -180,14 +217,25 @@ async function fetchMain() {
   if (rows.length) await check(db.from("odds").insert(rows as never));
   return { rows: rows.length, remaining };
 }
-// Team Totals eines Spiels (1 Credit, wenn Daten geliefert werden)
-async function fetchTeamTotals(gameId: string) {
+// Team Totals eines Spiels (1 Credit, wenn Daten geliefert werden).
+// alt = auch die Nachbarlinien fuer Spread und Team Totals (bis zu 2 Credits mehr, nur bei manuellem Abruf).
+async function fetchTeamTotals(gameId: string, alt = false) {
   const g = await check(db.from("games").select("odds_event_id,kickoff").eq("game_id", gameId).single());
-  if (!g?.odds_event_id || Date.parse(g.kickoff) <= Date.now()) return { rows: 0, remaining: null };
-  const { body, remaining } = await oddsApi(`/events/${g.odds_event_id}/odds`, { markets: "team_totals" });
-  const rows = oddsRows(body as OddsEvent, gameId, new Date().toISOString());
-  if (rows.length) await check(db.from("odds").insert(rows as never));
-  return { rows: rows.length, remaining };
+  if (!g?.odds_event_id || Date.parse(g.kickoff) <= Date.now()) return { rows: 0, alt: 0, remaining: null };
+  const markets = alt ? "team_totals,alternate_spreads,alternate_team_totals" : "team_totals";
+  const { body, remaining } = await oddsApi(`/events/${g.odds_event_id}/odds`, { markets });
+  const at = new Date().toISOString();
+  const rows = oddsRows(body as OddsEvent, gameId, at);
+  let extra: Record<string, unknown>[] = [];
+  if (alt) {
+    const spread = await check(db.from("odds").select("line").eq("game_id", gameId).eq("market", "spread")
+      .eq("is_main", true).order("fetched_at", { ascending: false }).limit(1));
+    const centers: Record<string, number | null | undefined> = { spread: spread?.[0]?.line as number | undefined };
+    for (const r of rows) centers[r.market as string] = r.line as number | null;
+    extra = altRows(body as OddsEvent, gameId, at, centers);
+  }
+  if (rows.length + extra.length) await check(db.from("odds").insert([...rows, ...extra] as never));
+  return { rows: rows.length, alt: extra.length, remaining };
 }
 
 async function fetchNews(teams: string[]) {
@@ -265,8 +313,8 @@ Deno.serve(async (req) => {
       const { count } = await db.from("odds").select("*", { count: "exact", head: true })
         .eq("game_id", game_id).eq("market", "spread").gt("fetched_at", new Date(Date.now() - 5 * 60e3).toISOString());
       const main = count ? { rows: 0, remaining: null } : await fetchMain();
-      const tt = await fetchTeamTotals(game_id);
-      return json({ main: main.rows, team_totals: tt.rows, remaining: tt.remaining ?? main.remaining });
+      const tt = await fetchTeamTotals(game_id, true);
+      return json({ main: main.rows, team_totals: tt.rows, alt: tt.alt, remaining: tt.remaining ?? main.remaining });
     }
     return json({ error: "Unbekannte Aktion" }, 400);
   } catch (e) {

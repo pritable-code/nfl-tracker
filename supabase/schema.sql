@@ -41,6 +41,8 @@ create table if not exists odds (
   fetched_at timestamptz not null default now()
 );
 create index if not exists odds_game on odds(game_id, market, fetched_at desc);
+-- is_main = false: Nachbarlinie (alternate line) fuer den Vergleich, nicht fuer Closing Lines.
+alter table odds add column if not exists is_main boolean not null default true;
 
 create table if not exists tips (
   user_id uuid not null default auth.uid(), game_id text not null references games,
@@ -111,7 +113,17 @@ begin
     raise exception 'Seite passt nicht zum Markt';
   end if;
   if not can_see_odds(p_game) then raise exception 'Erst den Blind-Tipp speichern'; end if;
-  select * into o from odds where game_id = p_game and market = p_market order by fetched_at desc, id desc limit 1;
+  if p_odds_id is not null and p_price is null then
+    select * into o from odds where id = p_odds_id and game_id = p_game and market = p_market;
+    if o.id is null then raise exception 'Quote nicht gefunden: bitte neu laden'; end if;
+    if exists (select 1 from odds x where x.game_id = p_game and x.market = p_market
+               and x.is_main = o.is_main and x.fetched_at > o.fetched_at) then
+      raise exception 'Quote hat sich geaendert: bitte neu laden';
+    end if;
+  else
+    select * into o from odds where game_id = p_game and market = p_market and is_main
+      order by fetched_at desc, id desc limit 1;
+  end if;
   if p_price is not null then
     if p_market not in ('tt_home','tt_away') then raise exception 'Manuelle Quote nur fuer Team Totals'; end if;
     if o.id is not null and o.fetched_at > now() - interval '30 minutes' then
@@ -122,9 +134,6 @@ begin
   else
     if o.id is null or o.fetched_at < now() - interval '30 minutes' then
       raise exception 'Keine aktuelle Quote: bitte Quoten aktualisieren';
-    end if;
-    if p_odds_id is not null and p_odds_id <> o.id then
-      raise exception 'Quote hat sich geaendert: bitte neu laden';
     end if;
     v_line := case when p_market = 'spread' and p_side = 'away' then -o.line else o.line end;
     v_price := case when p_side in ('home','over') then o.price_a else o.price_b end;
@@ -160,7 +169,7 @@ begin
       case when b2.side in ('home','over') then l.price_b else l.price_a end as other
     from bets b2
     join games g on g.game_id = b2.game_id and g.kickoff <= now()
-    join lateral (select * from odds o where o.game_id = b2.game_id and o.market = b2.market
+    join lateral (select * from odds o where o.game_id = b2.game_id and o.market = b2.market and o.is_main
       and o.fetched_at <= g.kickoff and o.fetched_at >= g.kickoff - interval '30 minutes'
       order by o.fetched_at desc, o.id desc limit 1) l on true
     where b2.close_time is null

@@ -8,6 +8,8 @@ Dauer etwa 30 Minuten, am besten am PC. Menünamen bei Supabase und GitHub könn
 | `supabase/schema.sql` | Supabase SQL Editor |
 | `dist/edge-function-nfl.ts` | Supabase Edge Function (eine Datei zum Einfügen) |
 | `supabase/cron.sql` | Supabase SQL Editor, zuletzt |
+| `supabase/manual-bets.sql` | Supabase SQL Editor (eigene Wetten mit eigener Linie und Quote) |
+| `supabase/alt-lines.sql` | Supabase SQL Editor, vor dem Deploy der Funktion (Nachbarlinien) |
 | `web/index.html` | GitHub-Repository |
 | `supabase/functions/nfl/` | Quellcode der Funktion, nur für spätere Änderungen |
 

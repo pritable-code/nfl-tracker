@@ -92,6 +92,43 @@ export function oddsRows(e: OddsEvent, gameId: string, fetchedAt: string) {
   return out;
 }
 
+// Alternative Linien (is_main = false): je Markt nur die naechste Linie unter und ueber der Hauptlinie.
+// centers: Hauptlinie je Markt (spread = Handicap Heimteam). Viertel-Linien werden ignoriert.
+export function altRows(e: OddsEvent, gameId: string, fetchedAt: string, centers: Record<string, number | null | undefined>) {
+  const book = e.bookmakers?.find((b) => b.key === "pinnacle");
+  const cand: Record<string, Record<string, unknown>[]> = {};
+  for (const m of book?.markets ?? []) {
+    const add = (market: string, a?: Outcome, b?: Outcome) => {
+      const line = a?.point;
+      if (!a || !b || line == null || line * 2 !== Math.round(line * 2)) return;
+      (cand[market] ??= []).push({ game_id: gameId, market, line, price_a: a.price, price_b: b.price,
+        book_updated: m.last_update ?? book!.last_update ?? null, fetched_at: fetchedAt, is_main: false });
+    };
+    if (m.key === "alternate_spreads") {
+      for (const h of m.outcomes.filter((o) => o.name === e.home_team)) {
+        add("spread", h, m.outcomes.find((o) => o.name === e.away_team && o.point === -(h.point ?? NaN)));
+      }
+    }
+    if (m.key === "alternate_team_totals") {
+      for (const [market, t] of [["tt_home", e.home_team], ["tt_away", e.away_team]]) {
+        for (const o of m.outcomes.filter((x) => x.name === "Over" && x.description === t)) {
+          add(market, o, m.outcomes.find((x) => x.name === "Under" && x.description === t && x.point === o.point));
+        }
+      }
+    }
+  }
+  const out: Record<string, unknown>[] = [];
+  for (const [market, rows] of Object.entries(cand)) {
+    const c = centers[market];
+    if (c == null) continue;
+    const ln = (r: Record<string, unknown>) => r.line as number;
+    const below = rows.filter((r) => ln(r) < c).sort((a, b) => ln(b) - ln(a))[0];
+    const above = rows.filter((r) => ln(r) > c).sort((a, b) => ln(a) - ln(b))[0];
+    for (const r of [below, above]) if (r) out.push(r);
+  }
+  return out;
+}
+
 const KEYWORDS = /\b(coach(es|ing)?|coordinator|gm|general manager|owner(ship)?|front office|fire[ds]?|hire[ds]?|hiring|resign\w*|interim|president)\b/i;
 // deno-lint-ignore no-explicit-any
 export const newsRows = (abbr: string, body: any) => {
