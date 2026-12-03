@@ -74,7 +74,7 @@ export function oddsRows(e: OddsEvent, gameId: string, fetchedAt: string) {
   for (const m of book?.markets ?? []) {
     const add = (market: string, line: number | null, a?: Outcome, b?: Outcome) => {
       if (a && b) out.push({ game_id: gameId, market, line, price_a: a.price, price_b: b.price,
-        book_updated: m.last_update ?? book!.last_update ?? null, fetched_at: fetchedAt });
+        book_updated: m.last_update ?? book!.last_update ?? null, fetched_at: fetchedAt, is_main: true });
     };
     const find = (name: string, desc?: string) =>
       m.outcomes.find((o) => o.name === name && (desc === undefined || o.description === desc));

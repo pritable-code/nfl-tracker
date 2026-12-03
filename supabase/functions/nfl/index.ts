@@ -73,24 +73,29 @@ async function fetchMain() {
   return { rows: rows.length, remaining };
 }
 // Team Totals eines Spiels (1 Credit, wenn Daten geliefert werden).
-// alt = auch die Nachbarlinien fuer Spread und Team Totals (bis zu 2 Credits mehr, nur bei manuellem Abruf).
+// alt = danach getrennt die Nachbarlinien fuer Spread und Team Totals (bis zu 2 Credits mehr, nur bei
+// manuellem Abruf). Ein Fehler dort wird gemeldet, blockiert aber die Team Totals nicht.
 async function fetchTeamTotals(gameId: string, alt = false) {
   const g = await check(db.from("games").select("odds_event_id,kickoff").eq("game_id", gameId).single());
-  if (!g?.odds_event_id || Date.parse(g.kickoff) <= Date.now()) return { rows: 0, alt: 0, remaining: null };
-  const markets = alt ? "team_totals,alternate_spreads,alternate_team_totals" : "team_totals";
-  const { body, remaining } = await oddsApi(`/events/${g.odds_event_id}/odds`, { markets });
-  const at = new Date().toISOString();
-  const rows = oddsRows(body as OddsEvent, gameId, at);
-  let extra: Record<string, unknown>[] = [];
-  if (alt) {
-    const spread = await check(db.from("odds").select("line").eq("game_id", gameId).eq("market", "spread")
-      .eq("is_main", true).order("fetched_at", { ascending: false }).limit(1));
-    const centers: Record<string, number | null | undefined> = { spread: spread?.[0]?.line as number | undefined };
-    for (const r of rows) centers[r.market as string] = r.line as number | null;
-    extra = altRows(body as OddsEvent, gameId, at, centers);
+  if (!g?.odds_event_id || Date.parse(g.kickoff) <= Date.now()) return { rows: 0, alt: 0, alt_error: null as string | null, remaining: null as string | null };
+  const first = await oddsApi(`/events/${g.odds_event_id}/odds`, { markets: "team_totals" });
+  let remaining = first.remaining;
+  const rows = oddsRows(first.body as OddsEvent, gameId, new Date().toISOString());
+  if (rows.length) await check(db.from("odds").insert(rows as never));
+  if (!alt) return { rows: rows.length, alt: 0, alt_error: null, remaining };
+  try {
+    const second = await oddsApi(`/events/${g.odds_event_id}/odds`, { markets: "alternate_spreads,alternate_team_totals" });
+    remaining = second.remaining ?? remaining;
+    const main = await check(db.from("odds").select("market,line").eq("game_id", gameId).eq("is_main", true)
+      .in("market", ["spread", "tt_home", "tt_away"]).order("fetched_at", { ascending: false }).limit(20));
+    const centers: Record<string, number | null | undefined> = {};
+    for (const r of main ?? []) if (!(r.market in centers)) centers[r.market] = r.line as number | null;
+    const extra = altRows(second.body as OddsEvent, gameId, new Date().toISOString(), centers);
+    if (extra.length) await check(db.from("odds").insert(extra as never));
+    return { rows: rows.length, alt: extra.length, alt_error: null, remaining };
+  } catch (e) {
+    return { rows: rows.length, alt: 0, alt_error: (e as Error).message, remaining };
   }
-  if (rows.length + extra.length) await check(db.from("odds").insert([...rows, ...extra] as never));
-  return { rows: rows.length, alt: extra.length, remaining };
 }
 
 async function fetchNews(teams: string[]) {
@@ -169,7 +174,8 @@ Deno.serve(async (req) => {
         .eq("game_id", game_id).eq("market", "spread").gt("fetched_at", new Date(Date.now() - 5 * 60e3).toISOString());
       const main = count ? { rows: 0, remaining: null } : await fetchMain();
       const tt = await fetchTeamTotals(game_id, true);
-      return json({ main: main.rows, team_totals: tt.rows, alt: tt.alt, remaining: tt.remaining ?? main.remaining });
+      return json({ main: main.rows, team_totals: tt.rows, alt: tt.alt, alt_error: tt.alt_error,
+        remaining: tt.remaining ?? main.remaining });
     }
     return json({ error: "Unbekannte Aktion" }, 400);
   } catch (e) {
