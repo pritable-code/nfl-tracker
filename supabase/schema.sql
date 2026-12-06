@@ -147,34 +147,10 @@ begin
   return v_id;
 end $$;
 
--- Closing Line (letzter Abruf hoechstens 30 Minuten vor Kickoff) und Abrechnung.
--- CLV = eigene Quote x margenbereinigte Closing-Wahrscheinlichkeit - 1, nur bei gleicher Linie.
--- clv_points > 0 bedeutet: eigene Linie besser als Closing.
+-- Abrechnung aus den Endstaenden (nflverse), fruehestens 5 Stunden nach Kickoff. Kein CLV mehr.
 create or replace function settle_bets() returns int language plpgsql security definer set search_path = public as $$
 declare n int;
 begin
-  update bets b set
-    close_line = c.line, close_price = c.own, close_other = c.other, close_time = c.fetched_at,
-    clv = case when b.line is not distinct from c.line
-      then round(b.price * (1/c.own) / (1/c.own + 1/c.other) - 1, 5) end,
-    clv_points = case
-      when b.market = 'h2h' then null
-      when b.market = 'spread' then b.line - c.line
-      when b.side = 'over' then c.line - b.line
-      else b.line - c.line end
-  from (
-    select b2.id, l.fetched_at,
-      case when b2.market = 'spread' and b2.side = 'away' then -l.line else l.line end as line,
-      case when b2.side in ('home','over') then l.price_a else l.price_b end as own,
-      case when b2.side in ('home','over') then l.price_b else l.price_a end as other
-    from bets b2
-    join games g on g.game_id = b2.game_id and g.kickoff <= now()
-    join lateral (select * from odds o where o.game_id = b2.game_id and o.market = b2.market and o.is_main
-      and o.fetched_at <= g.kickoff and o.fetched_at >= g.kickoff - interval '30 minutes'
-      order by o.fetched_at desc, o.id desc limit 1) l on true
-    where b2.close_time is null
-  ) c where b.id = c.id;
-
   update bets b set result = r.result,
     profit = case r.result when 'win' then round(b.stake * (b.price - 1), 2) when 'loss' then -b.stake else 0 end
   from (
@@ -195,6 +171,46 @@ begin
   get diagnostics n = row_count;
   return n;
 end $$;
+
+-- Import aus dem ps3838-Export (Seite: Wetten -> ps3838-Import). Jede ps3838-Wett-Nr. nur einmal.
+-- placed = Zeit im Export (GMT-4), day = Spieltag im Export, a/b = Teams (Kuerzel), kind = spread|total|tt|h2h,
+-- team = Team der Wette (spread, tt, h2h), ou = over|under (total, tt).
+create or replace function import_ps3838(p_rows jsonb) returns int language plpgsql security definer set search_path = public as $$
+declare r record; g games%rowtype; n int; added int := 0; v_market text; v_side text;
+begin
+  if not is_app_user() then raise exception 'Kein Zugriff'; end if;
+  for r in select * from jsonb_to_recordset(p_rows) as x(bid text, placed text, day date, a text, b text,
+      kind text, team text, ou text, line numeric, price numeric, stake numeric)
+  loop
+    if r.bid is null or r.bid !~ '^[0-9]{1,20}$' then raise exception 'Ungueltige Wett-Nr.: %', r.bid; end if;
+    if exists (select 1 from bets where user_id = auth.uid() and source = 'ps3838' and reason = 'ps3838 #' || r.bid) then continue; end if;
+    if r.price is null or r.price <= 1 or r.stake is null or r.stake <= 0 then raise exception 'Wette %: Quote oder Einsatz ungueltig', r.bid; end if;
+    if r.kind <> 'h2h' and (r.line is null or r.line * 2 <> floor(r.line * 2)) then raise exception 'Wette %: nur ganze oder halbe Punkte', r.bid; end if;
+    select count(*) into n from games where gameday between r.day - 1 and r.day + 1
+      and ((home_team = r.a and away_team = r.b) or (home_team = r.b and away_team = r.a));
+    if n <> 1 then raise exception 'Wette %: Spiel % gegen % am % nicht gefunden', r.bid, r.a, r.b, r.day; end if;
+    select * into g from games where gameday between r.day - 1 and r.day + 1
+      and ((home_team = r.a and away_team = r.b) or (home_team = r.b and away_team = r.a));
+    if r.kind in ('spread','h2h') then
+      if r.team not in (g.home_team, g.away_team) then raise exception 'Wette %: Team passt nicht', r.bid; end if;
+      v_market := r.kind; v_side := case when r.team = g.home_team then 'home' else 'away' end;
+    elsif r.kind = 'total' and r.ou in ('over','under') then
+      v_market := 'total'; v_side := r.ou;
+    elsif r.kind = 'tt' and r.ou in ('over','under') and r.team in (g.home_team, g.away_team) then
+      v_market := case when r.team = g.home_team then 'tt_home' else 'tt_away' end; v_side := r.ou;
+    else
+      raise exception 'Wette %: Markt nicht unterstuetzt', r.bid;
+    end if;
+    insert into bets (user_id, game_id, market, side, line, price, stake, source, reason, blind, quote_time, placed_at)
+    values (auth.uid(), g.game_id, v_market, v_side, case when v_market = 'h2h' then null else r.line end, r.price, r.stake,
+      'ps3838', 'ps3838 #' || r.bid, false, (r.placed || '-04')::timestamptz, (r.placed || '-04')::timestamptz);
+    added := added + 1;
+  end loop;
+  perform settle_bets();
+  return added;
+end $$;
+revoke execute on function import_ps3838(jsonb) from public, anon;
+grant execute on function import_ps3838(jsonb) to authenticated;
 
 -- Kickoff aus US-Eastern-Zeit berechnen.
 create or replace function games_kickoff() returns trigger language plpgsql as $$
