@@ -42,6 +42,8 @@ main{max-width:840px;margin:auto;padding:18px 16px 40px}
 
 /* Typografie und Karten */
 h1{font-size:24px;line-height:1.2;letter-spacing:-.02em;margin:2px 0 16px}
+.page-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 16px}
+.page-h h1{margin:0}
 h2{font-size:16px;line-height:1.3;margin:0}
 h3{font-size:13px;margin:16px 0 8px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
 p{margin:0 0 10px}
@@ -791,7 +793,7 @@ async function viewStats(id){
   const wk=b=>`${b.games.season} · W${String(b.games.week).padStart(2,'0')}`;
   const weeks=[...new Set(bets.map(wk))].sort().reverse();
   const markets=Object.keys(MARKETS).filter(m=>bets.some(b=>b.market===m));
-  app.innerHTML=`<h1>Auswertung</h1>
+  app.innerHTML=`<div class="page-h"><h1>Auswertung</h1><button class="btn sm" id="refresh" title="Spielstände holen und offene Wetten abrechnen">${ICON.refresh} Aktualisieren</button></div>
     <div class="kpis">
       ${bankTile(s.profit,stakeOf(openL),`Start ${eur(start)}`)}
       ${kpi('Gewinn',seur(s.profit),`${signed(Number(s.units.toFixed(2)))} Units`,cls(s.profit))}
@@ -804,6 +806,7 @@ async function viewStats(id){
       <p class="mut sm" style="margin:12px 0 0">Yield = Gewinn geteilt durch abgerechneten Umsatz. Units = Gewinn in Einsätzen. Bei wenigen Wetten ist der Yield vor allem Zufall.</p></section>
     <section class="card"><div class="card-h"><h2>Nach Woche</h2></div>${table(head,weeks.map(w=>row(w,bets.filter(b=>wk(b)===w))),al)}</section>`;
   $('#bankEdit').onclick=()=>editBankroll(s.profit,stakeOf(openL));
+  $('#refresh').onclick=e=>refresh(e.currentTarget);
   if(done.length){
     const order=[...done].sort((a,b)=>a.games.kickoff.localeCompare(b.games.kickoff)||String(a.placed_at).localeCompare(String(b.placed_at)));
     let y=start;
