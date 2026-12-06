@@ -111,31 +111,11 @@ async function fetchNews(teams: string[]) {
   return { count };
 }
 
-// Alle 5 Minuten: Closing Lines fuer Spiele mit Tipp oder Bet, stuendlich Datenabgleich, Abrechnung.
+// Alle 5 Minuten: stuendlich Datenabgleich (Spiele, Ergebnisse, Injuries), jedes Mal Abrechnung.
+// Keine automatischen Quoten-Abrufe mehr (kein CLV): Quoten nur auf Knopfdruck.
 async function cron() {
   const now = new Date();
   const log: Record<string, unknown> = {};
-  const soon = await check(db.from("games").select("game_id")
-    .gt("kickoff", now.toISOString()).lte("kickoff", new Date(now.getTime() + 12 * 60e3).toISOString()));
-  const ids = (soon ?? []).map((g) => g.game_id);
-  if (ids.length) {
-    const used = [
-      ...(await check(db.from("bets").select("game_id").in("game_id", ids)) ?? []),
-      ...(await check(db.from("tips").select("game_id").in("game_id", ids)) ?? []),
-    ].map((x) => x.game_id);
-    const open: string[] = [];
-    for (const id of new Set(used)) { // nur wenn noch kein Abruf im Closing-Fenster
-      const { count } = await db.from("odds").select("*", { count: "exact", head: true })
-        .eq("game_id", id).eq("market", "spread").gt("fetched_at", new Date(now.getTime() - 12 * 60e3).toISOString());
-      if (!count) open.push(id);
-    }
-    if (open.length) {
-      log.closing = await fetchMain();
-      for (const id of open) {
-        await fetchTeamTotals(id);
-      }
-    }
-  }
   // einmal pro Stunde: Spiele, Ergebnisse, Injuries
   if (now.getUTCMinutes() < 5) log.sync = await syncNfl(false);
   log.settled = await check(db.rpc("settle_bets"));
@@ -163,8 +143,8 @@ Deno.serve(async (req) => {
     if (!await authorized(req)) return json({ error: "Kein Zugriff" }, 401);
     if (action === "sync") {
       const r = await syncNfl(!!full);
-      await check(db.rpc("settle_bets"));
-      return json(r);
+      const settled = await check(db.rpc("settle_bets"));
+      return json({ ...r, settled });
     }
     const g = await check(db.from("games").select("home_team,away_team").eq("game_id", game_id).single());
     if (action === "news") return json(await fetchNews([g!.away_team, g!.home_team]));

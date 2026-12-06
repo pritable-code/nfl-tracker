@@ -108,6 +108,23 @@ input.inv{border-color:var(--bad);box-shadow:0 0 0 3px var(--bad-weak)}
 .pill.open{background:var(--acc-weak);color:var(--acc)}
 .pill.warn{background:var(--warn-weak);color:var(--warn)}
 
+/* ps3838-Import */
+.sr{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.row-btns{display:flex;gap:8px}
+.modes{margin:0 0 12px}
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:150px;padding:20px;border:2px dashed var(--line);border-radius:14px;text-align:center;cursor:pointer;color:var(--mut);transition:border-color .15s,background .15s}
+.drop b{color:var(--ink);font-size:16px}
+.drop:hover,.drop.over{border-color:var(--acc);background:var(--acc-weak)}
+.drop:focus-within{outline:2px solid var(--acc);outline-offset:2px}
+.imp-sum{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 10px}
+.imp-list{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:12px;margin:8px 0 12px}
+.imp-list div{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:9px 12px;border-top:1px solid var(--line);font-size:14px}
+.imp-list div:first-child{border-top:0}
+.imp-list small{color:var(--mut);grid-column:1/-1}
+.imp-h{font-weight:700;margin:14px 0 4px}
+.check{display:flex;gap:8px;align-items:center;font-size:14px;margin:6px 0 10px}
+.check input{width:20px;height:20px;min-height:0}
+
 /* Wett-Verlauf */
 .list-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:24px 0 10px}
 .list-h h2{font-size:20px;letter-spacing:-.01em}
@@ -269,34 +286,52 @@ function standings(games,div){
 }
 const noVig=(a,b)=>(1/a)/(1/a+1/b);
 function summary(bets){
-  const done=bets.filter(b=>b.result),clv=bets.filter(b=>b.clv!=null).map(Number),pts=bets.filter(b=>b.clv_points!=null).map(b=>Number(b.clv_points));
+  const done=bets.filter(b=>b.result);
   const staked=done.reduce((s,b)=>s+Number(b.stake),0),profit=done.reduce((s,b)=>s+Number(b.profit),0);
-  const avg=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:null;
   return {n:bets.length,open:bets.length-done.length,w:done.filter(b=>b.result==='win').length,l:done.filter(b=>b.result==='loss').length,
-    p:done.filter(b=>b.result==='push').length,profit,units:done.reduce((s,b)=>s+Number(b.profit)/Number(b.stake),0),roi:staked?profit/staked:null,
-    clv:avg(clv),clvN:clv.length,pts:avg(pts),ptsN:pts.length};
+    p:done.filter(b=>b.result==='push').length,profit,units:done.reduce((s,b)=>s+Number(b.profit)/Number(b.stake),0),roi:staked?profit/staked:null};
 }
-// Mittlere Abweichung deines Tipps und der Closing Line vom Ergebnis (nur Spiele mit beidem).
-function tipError(tips,games,odds){
-  const defs=[['spread','Spread','fair_spread',g=>g.away_score-g.home_score],['total','Total','fair_total',g=>g.home_score+g.away_score],
-    ['tt_home','TT Heim','fair_tt_home',g=>g.home_score],['tt_away','TT Auswärts','fair_tt_away',g=>g.away_score],
-    ['h2h','Siegwahrsch. (Brier)','home_win_prob',g=>g.home_score>g.away_score?1:0]];
-  return defs.map(([m,label,field,actual])=>{
-    let n=0,mine=0,close=0,gap=0;
-    for(const t of tips){
-      const g=games[t.game_id];if(!g||!played(g)||!t.blind)continue;
-      if(m==='h2h'&&g.home_score===g.away_score)continue;
-      const k=Date.parse(g.kickoff);
-      const c=odds.filter(o=>o.game_id===t.game_id&&o.market===m&&Date.parse(o.fetched_at)<=k&&Date.parse(o.fetched_at)>=k-18e5)
-        .sort((a,b)=>Date.parse(b.fetched_at)-Date.parse(a.fetched_at))[0];
-      if(!c)continue;
-      const y=actual(g),a=m==='h2h'?t[field]/100:Number(t[field]),b=m==='h2h'?noVig(c.price_a,c.price_b):Number(c.line);
-      const err=m==='h2h'?x=>(x-y)**2:x=>Math.abs(x-y);
-      n++;mine+=err(a);close+=err(b);gap+=Math.abs(a-b);
-    }
-    return {label,n,mine:n?mine/n:null,close:n?close/n:null,gap:n?(m==='h2h'?gap/n*100:gap/n):null};
-  });
+// ps3838-Export ("All Products", .xls): Zeilen als Arrays von Texten. Liefert Einzelwetten und Gruende fuers Auslassen.
+const PS_TEAMS={'Arizona Cardinals':'ARI','Atlanta Falcons':'ATL','Baltimore Ravens':'BAL','Buffalo Bills':'BUF','Carolina Panthers':'CAR','Chicago Bears':'CHI',
+  'Cincinnati Bengals':'CIN','Cleveland Browns':'CLE','Dallas Cowboys':'DAL','Denver Broncos':'DEN','Detroit Lions':'DET','Green Bay Packers':'GB','Houston Texans':'HOU',
+  'Indianapolis Colts':'IND','Jacksonville Jaguars':'JAX','Kansas City Chiefs':'KC','Los Angeles Rams':'LA','Los Angeles Chargers':'LAC','Las Vegas Raiders':'LV',
+  'Miami Dolphins':'MIA','Minnesota Vikings':'MIN','New England Patriots':'NE','New Orleans Saints':'NO','New York Giants':'NYG','New York Jets':'NYJ',
+  'Philadelphia Eagles':'PHI','Pittsburgh Steelers':'PIT','Seattle Seahawks':'SEA','San Francisco 49ers':'SF','Tampa Bay Buccaneers':'TB','Tennessee Titans':'TEN',
+  'Washington Commanders':'WAS'};
+function parsePs3838(rows){
+  const bets=[],skip=[];let total=null;
+  for(const c of rows.slice(1)){
+    const cell=i=>String(c[i]??'');
+    if(cell(1).trim()==='Total'){total=parseFloat(cell(5));continue}
+    if(cell(0).trim()!=='Sportsbook')continue;
+    const det=cell(1).split('\n').map(x=>x.trim()),sel=cell(2).split('\n').map(x=>x.trim()),st=cell(7).split('\n').map(x=>x.trim());
+    const bid=det[0],placed=det[2]||'',[pick='',match='',mtype='',ev='']=sel;
+    const no=why=>skip.push({bid,text:`${pick}${match?' · '+match.replace('-vs-',' vs '):''}`,why});
+    if(det[1]!=='Football'||!/\bNFL\b/.test(ev)){no('keine NFL-Wette');continue}
+    const [na,nb]=match.split('-vs-'),a=PS_TEAMS[na],b=PS_TEAMS[nb];
+    if(!a||!b){no('Team nicht erkannt');continue}
+    if(/cancel|reject|void|delet/i.test(st.join(' '))){no('storniert');continue}
+    const m=pick.match(/^(.*?)\s*(Over|Under)?\s*([+-]?\d+(?:\.\d+)?)$/);
+    let kind,team=null,ou=null,line=null;
+    if(mtype==='Game Handicap'&&m&&!m[2]){kind='spread';team=PS_TEAMS[m[1].trim()];line=Number(m[3])}
+    else if(mtype==='Game OU'&&m&&m[2]){kind='total';ou=m[2].toLowerCase();line=Number(m[3])}
+    else if(mtype==='Game Team Totals'&&m&&m[2]){kind='tt';team=PS_TEAMS[m[1].trim()];ou=m[2].toLowerCase();line=Number(m[3])}
+    else if(/money ?line/i.test(mtype)){kind='h2h';team=PS_TEAMS[pick]}
+    else{no(`Markt „${mtype||'?'}“ wird nicht unterstützt`);continue}
+    if(kind!=='total'&&team!==a&&team!==b){no('Team nicht erkannt');continue}
+    if(line!=null&&line*2!==Math.round(line*2)){no('Viertel-Linie');continue}
+    const day=(ev.match(/@ (\d{4}-\d\d-\d\d)/)||[])[1],price=parseFloat(cell(3)),stake=parseFloat((cell(4).match(/Risk:\s*([\d.]+)/)||[])[1]);
+    if(!/^\d{1,20}$/.test(bid)||!/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(placed)||!day||!(price>1)||!(stake>0)){no('Zeile nicht lesbar');continue}
+    const book={Win:'win',Lose:'loss',Refunded:'push'}[st[1]]??null,sm=cell(7).match(/Match:(\d+)-(\d+)/);
+    if(sm&&book){const sc={[a]:+sm[1],[b]:+sm[2]},o=team===a?b:a;
+      const d=kind==='spread'?sc[team]-sc[o]+line:kind==='h2h'?sc[team]-sc[o]:kind==='total'?(sc[a]+sc[b]-line)*(ou==='over'?1:-1):(sc[team]-line)*(ou==='over'?1:-1);
+      const calc=d>0?'win':d<0?'loss':'push';
+      if(calc!==book){no(book==='push'?'erstattet, aber kein Push laut Endstand (z. B. annulliert)':'Ergebnis passt nicht zum Endstand');continue}}
+    bets.push({bid,placed,day,a,b,kind,team,ou,line,price,stake,pick,book,wl:parseFloat(cell(5))||0});
+  }
+  return {bets,skip,total};
 }
+
 function csv(rows){
   if(!rows.length)return '';
   const keys=Object.keys(rows[0]);
@@ -374,12 +409,13 @@ const ICON={
   download:SVG('<path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/>'),
   refresh:SVG('<path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4"/>'),
   pen:SVG('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'),
-  plus:SVG('<path d="M12 5v14M5 12h14"/>')};
+  plus:SVG('<path d="M12 5v14M5 12h14"/>'),
+  refresh:SVG('<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>')};
 $('#logo').innerHTML=ICON.ball;
 
 const VIEWS=[['bets','Wetten',ICON.bets],['stats','Auswertung',ICON.stats],['games','Spiele',ICON.games],['setup','Setup',ICON.setup]];
 let sb,settings,toastTimer,rid=0;
-const state={view:'bets',arg:null,season:null,week:null,maxSeason:null,tab:'market',filter:{status:'',market:'',team:'',week:''},nb:null,email:''};
+const state={view:'bets',arg:null,season:null,week:null,maxSeason:null,tab:'market',filter:{status:'',market:'',team:'',week:''},nb:null,email:'',mode:'manual',imp:null};
 
 function toast(t,err){const m=$('#msg');m.textContent=t;m.className='show'+(err?' err':'');clearTimeout(toastTimer);toastTimer=setTimeout(()=>m.className='',err?7000:4000)}
 async function q(promise){const {data,error}=await promise;if(error)throw new Error(error.message);return data}
@@ -483,6 +519,7 @@ function betRow(b){
 }
 
 async function viewBets(id){
+  if(state.arg)state.mode='manual';
   const soon=new Date(Date.now()+21*864e5).toISOString();
   const [bets,upcoming]=await Promise.all([loadBets(),all(()=>sb.from('games').select('*').gt('kickoff',new Date().toISOString()).lt('kickoff',soon).order('kickoff').order('game_id'))]);
   if(id!==rid)return;
@@ -494,7 +531,7 @@ async function viewBets(id){
   const weeks=[...new Set(upcoming.map(g=>`${g.season}|${g.week}`))];
   const options=weeks.map(w=>{const [se,wk]=w.split('|');return `<optgroup label="Woche ${wk} · ${se}">${upcoming.filter(g=>`${g.season}|${g.week}`===w)
     .map(g=>`<option value="${esc(g.game_id)}" ${g.game_id===nb.game?'selected':''}>${esc(g.away_team)} @ ${esc(g.home_team)} · ${when(g.kickoff)}</option>`).join('')}</optgroup>`}).join('');
-  const form=upcoming.length?`<section class="card" id="newbet"><div class="card-h"><div><h2>Neue Wette</h2><p class="mut sm">Nur vor Kickoff möglich</p></div></div>
+  const manual=upcoming.length?`<section class="card" id="newbet"><div class="card-h"><div><h2>Neue Wette</h2><p class="mut sm">Nur vor Kickoff möglich</p></div></div>
     <form id="nb" novalidate autocomplete="off">
       <label class="fld"><span>Spiel</span><select id="nbg">${options}</select></label>
       <div class="fld"><span class="lbl">Markt</span><div class="seg" id="nbm"></div></div>
@@ -510,6 +547,11 @@ async function viewBets(id){
       <button class="btn pri block" id="nbsave">Wette speichern</button>
     </form></section>`
     :`<section class="card empty"><b>Keine Spiele in den nächsten 3 Wochen</b>Sobald neue Spiele im Spielplan stehen, kannst du hier Wetten erfassen.</section>`;
+  const importer=`<section class="card" id="imp"><div class="card-h"><div><h2>ps3838-Export importieren</h2><p class="mut sm">Die .xls-Datei aus dem ps3838-Export. Bereits importierte Wetten werden übersprungen.</p></div></div>
+    <label class="drop" id="drop"><input type="file" id="impf" accept=".xls,.xlsx" class="sr"><b>Datei hier ablegen</b><span>oder hier klicken, um sie auszuwählen</span></label>
+    <div id="impres"></div></section>`;
+  const form=`<div class="seg modes" id="mode" role="group" aria-label="Erfassen">${[['manual','Manuell'],['import','ps3838-Import']].map(([k,t])=>`<button type="button" data-v="${k}" class="${state.mode===k?'on':''}" aria-pressed="${state.mode===k}">${t}</button>`).join('')}</div>
+    ${state.mode==='import'?importer:manual}`;
 
   const uniq=a=>[...new Set(a)].sort((x,y)=>String(x).localeCompare(String(y),undefined,{numeric:true}));
   const f=state.filter;
@@ -525,7 +567,7 @@ async function viewBets(id){
       ${kpi('Yield',pct(s.roi),`${s.w}-${s.l}-${s.p} W-L-P`,cls(s.roi))}
       ${kpi('Offen',String(openL.length),eur(stakeOf(openL)))}</div>
     ${form}
-    <div class="list-h"><h2>Verlauf<span class="count" id="cnt"></span></h2>${bets.length?`<button class="btn sm" id="exp">${ICON.download} CSV</button>`:''}</div>
+    <div class="list-h"><h2>Verlauf<span class="count" id="cnt"></span></h2><div class="row-btns"><button class="btn sm" id="refresh" title="Spielstände holen und offene Wetten abrechnen">${ICON.refresh} Aktualisieren</button>${bets.length?`<button class="btn sm" id="exp">${ICON.download} CSV</button>`:''}</div></div>
     ${bets.length?filters:''}<div id="list"></div>`;
 
   // Liste mit Filtern (ohne das Formular neu zu zeichnen)
@@ -544,8 +586,93 @@ async function viewBets(id){
   if($('#exp'))$('#exp').onclick=()=>{
     const rows=list.map(b=>({placed_at:b.placed_at,season:b.games.season,week:b.games.week,away:b.games.away_team,home:b.games.home_team,market:b.market,side:b.side,line:b.line,price:b.price,stake:b.stake,result:b.result,profit:b.profit,source:b.source,reason:b.reason}));
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+csv(rows)],{type:'text/csv'}));a.download='nfl-bets.csv';a.click()};
-  if(upcoming.length)betForm(upcoming,nb);
+  $('#refresh').onclick=e=>refresh(e.currentTarget);
+  $('#mode').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.v===state.mode)return;state.mode=b.dataset.v;state.imp=null;render()};
+  if(state.mode==='import')importer_(bets);
+  else if(upcoming.length)betForm(upcoming,nb);
   if(state.arg){history.replaceState(null,'','#bets');if($('#newbet'))$('#newbet').scrollIntoView({block:'start'})}
+}
+
+// Spielstände von nflverse holen und offene Wetten abrechnen (wie der stündliche Abgleich, nur sofort)
+async function refresh(button){
+  await run(button,async()=>{
+    const r=await fn({action:'sync',full:false});
+    const open=(await q(sb.from('bets').select('id').is('result',null))).length;
+    toast(`Aktualisiert: ${r.settled?`${r.settled} ${r.settled===1?'Wette':'Wetten'} abgerechnet`:'nichts Neues abgerechnet'}${open?`, ${open} noch offen (Abrechnung frühestens 5 Std. nach Kickoff, sobald der Endstand da ist)`:''}`);
+    await render()});
+}
+
+// ps3838-Import: Datei lesen, prüfen, Vorschau zeigen, erst nach Bestätigung speichern
+const XLSX_SRC='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+function loadXlsx(){
+  if(window.XLSX)return Promise.resolve();
+  return new Promise((ok,fail)=>{const s=document.createElement('script');s.src=XLSX_SRC;s.integrity='sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw';s.crossOrigin='anonymous';
+    s.onload=ok;s.onerror=()=>fail(new Error('Excel-Leser konnte nicht geladen werden. Internetverbindung prüfen.'));document.head.append(s)});
+}
+function importer_(bets){
+  const drop=$('#drop'),input=$('#impf'),out=$('#impres');
+  const take=files=>{const f=files?.[0];if(!f)return;
+    out.innerHTML='<p class="mut" style="margin:12px 0 0">Datei wird gelesen …</p>';
+    readExport(f,bets).then(r=>{state.imp=r;showImport(bets)}).catch(e=>{state.imp=null;out.innerHTML='';toast(e.message,true)})};
+  input.onchange=()=>{take(input.files);input.value=''};
+  drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};
+  drop.ondragleave=()=>drop.classList.remove('over');
+  drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');take(e.dataTransfer.files)};
+  if(state.imp)showImport(bets);
+}
+async function readExport(file,bets){
+  if(!/\.xlsx?$/i.test(file.name))throw new Error('Bitte die .xls-Datei aus dem ps3838-Export verwenden.');
+  if(file.size>10e6)throw new Error('Die Datei ist zu groß für einen ps3838-Export.');
+  await loadXlsx();
+  let rows;
+  try{const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});const ws=wb.Sheets['All Products']||wb.Sheets[wb.SheetNames[0]];
+    rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:false,defval:''})}catch{throw new Error('Die Datei konnte nicht gelesen werden.')}
+  if(!rows.length||!/product/i.test(String(rows[0][0]))||!/selection/i.test(String(rows[0][2])))throw new Error('Das sieht nicht nach einem ps3838-Export aus (Spalten Product, Detail, Selection … fehlen).');
+  const {bets:found,skip}=parsePs3838(rows);
+  if(!found.length&&!skip.length)throw new Error('In der Datei stehen keine Wetten.');
+  // Spiele zu den Wetten suchen (gleiche Teams, Spieltag ±1 Tag)
+  const shift=(d,n)=>new Date(Date.parse(d)+n*864e5).toISOString().slice(0,10),days=found.map(b=>b.day).sort();
+  const games=found.length?await all(()=>sb.from('games').select('game_id,season,week,gameday,home_team,away_team').gte('gameday',shift(days[0],-1)).lte('gameday',shift(days[days.length-1],1))):[];
+  const done=new Set(bets.filter(b=>b.source==='ps3838').map(b=>String(b.reason).replace('ps3838 #','')));
+  const res={file:file.name,fresh:[],dupes:[],known:[],skip};
+  for(const x of found){
+    if(done.has(x.bid)){res.known.push(x);continue}
+    const g=games.filter(g=>[g.home_team,g.away_team].sort().join()===[x.a,x.b].sort().join()&&Math.abs(Date.parse(g.gameday)-Date.parse(x.day))<=864e5);
+    if(g.length!==1){skip.push({bid:x.bid,text:`${x.pick} · ${x.a} vs ${x.b}`,why:'Spiel nicht im Spielplan'});continue}
+    x.g=g[0];
+    x.market=x.kind==='tt'?(x.team===x.g.home_team?'tt_home':'tt_away'):x.kind;
+    x.side=x.kind==='total'||x.kind==='tt'?x.ou:x.team===x.g.home_team?'home':'away';
+    // gleiche Wette schon von Hand erfasst?
+    const twin=bets.find(b=>b.source!=='ps3838'&&b.game_id===x.g.game_id&&b.market===x.market&&b.side===x.side&&(x.market==='h2h'||Number(b.line)===x.line));
+    (twin?res.dupes:res.fresh).push(x);
+  }
+  return res;
+}
+function showImport(bets){
+  const r=state.imp,out=$('#impres');if(!out||!r)return;
+  const line=x=>`<div><span><b>${esc(x.pick)}</b> · ${esc(x.g?`${x.g.away_team} @ ${x.g.home_team}`:`${x.a} vs ${x.b}`)}</span><span>${odd(x.price)} · ${eur(x.stake)}</span>
+    <small>${x.g?`Woche ${x.g.week} · `:''}${esc(x.placed.slice(0,16))} · #${esc(x.bid)}${x.book?` · ${{win:'Gewonnen',loss:'Verloren',push:'Push'}[x.book]}`:' · offen'}</small></div>`;
+  const pick=[...r.fresh,...(r.withDupes?r.dupes:[])];
+  out.innerHTML=`<div class="imp-sum">
+      ${r.fresh.length?`<span class="pill open">${r.fresh.length} neu</span>`:''}
+      ${r.dupes.length?`<span class="pill warn">${r.dupes.length} evtl. doppelt</span>`:''}
+      ${r.known.length?`<span class="pill">${r.known.length} schon importiert</span>`:''}
+      ${r.skip.length?`<span class="pill loss">${r.skip.length} nicht importierbar</span>`:''}</div>
+    <p class="mut sm" style="margin:0">${esc(r.file)}</p>
+    ${r.fresh.length?`<div class="imp-h">Neue Wetten</div><div class="imp-list">${r.fresh.map(line).join('')}</div>`:''}
+    ${r.dupes.length?`<div class="imp-h">Schon von Hand erfasst?</div><p class="mut sm" style="margin:0">Gleiches Spiel, gleicher Markt, gleiche Linie wie eine manuell erfasste Wette.</p><div class="imp-list">${r.dupes.map(line).join('')}</div>
+      <label class="check"><input type="checkbox" id="impdup" ${r.withDupes?'checked':''}> Diese trotzdem importieren</label>`:''}
+    ${r.skip.length?`<details><summary class="imp-h">Nicht importierbar (${r.skip.length})</summary><div class="imp-list">${r.skip.map(x=>`<div><span>${esc(x.text)}</span><span class="mut">#${esc(x.bid)}</span><small>${esc(x.why)}</small></div>`).join('')}</div></details>`:''}
+    ${pick.length?`<button class="btn pri block" id="impgo">${pick.length} ${pick.length===1?'Wette':'Wetten'} importieren</button>`
+      :`<p class="mut" style="margin:12px 0 0">Nichts Neues zu importieren.</p>`}
+    <button class="btn block" id="impx" style="margin-top:8px">Andere Datei wählen</button>`;
+  if($('#impdup'))$('#impdup').onchange=e=>{r.withDupes=e.target.checked;showImport(bets)};
+  $('#impx').onclick=()=>{state.imp=null;out.innerHTML='';$('#impf').click()};
+  if($('#impgo'))$('#impgo').onclick=e=>run(e.currentTarget,async()=>{
+    const rows=pick.map(({bid,placed,day,a,b,kind,team,ou,line,price,stake})=>({bid,placed,day,a,b,kind,team,ou,line,price,stake}));
+    const n=await q(sb.rpc('import_ps3838',{p_rows:rows}));
+    state.imp=null;state.mode='manual';
+    toast(`✓ ${n} ${n===1?'Wette':'Wetten'} importiert`);await render()});
 }
 
 function betForm(upcoming,nb){

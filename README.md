@@ -10,6 +10,7 @@ Dauer etwa 30 Minuten, am besten am PC. Menünamen bei Supabase und GitHub könn
 | `supabase/cron.sql` | Supabase SQL Editor, zuletzt |
 | `supabase/manual-bets.sql` | Supabase SQL Editor (eigene Wetten mit eigener Linie und Quote) |
 | `supabase/alt-lines.sql` | Supabase SQL Editor, vor dem Deploy der Funktion (Nachbarlinien) |
+| `supabase/tracking.sql` | Supabase SQL Editor (Abrechnung ohne CLV, ps3838-Import) |
 | `web/index.html` | GitHub-Repository |
 | `supabase/functions/nfl/` | Quellcode der Funktion, nur für spätere Änderungen |
 
@@ -44,7 +45,7 @@ Auf the-odds-api.com den Gratis-Plan wählen. Der Key kommt per E-Mail.
 ## 6. Daten laden
 App öffnen, anmelden, Setup > **Alles seit 1999 laden**.
 
-## 7. Zeitplan (Closing Lines, Ergebnisse, Abrechnung)
+## 7. Zeitplan (Ergebnisse, Abrechnung)
 In `cron.sql` `PROJEKT` und `CRONWERT` ersetzen und im SQL Editor ausführen.
 Prüfen nach 10 Minuten: `select status_code, content from net._http_response order by created desc limit 5;` Erwartet: 200.
 
@@ -54,11 +55,14 @@ Prüfen nach 10 Minuten: `select status_code, content from net._http_response or
 - [ ] Team Totals: erscheinen sie? Falls nein, "manuell" nutzen
 - [ ] Staff & Organisation > "Aktualisieren" ohne Fehlermeldung
 - [ ] Bet loggen, unter "Bets" sichtbar
-- [ ] Am Tag nach dem Spiel: Ergebnis, Gewinn und CLV gefüllt
+- [ ] Am Tag nach dem Spiel: Ergebnis und Gewinn gefüllt (oder sofort mit "Aktualisieren" im Verlauf)
+- [ ] Wetten > ps3838-Import: Export-Datei ablegen, Vorschau prüfen, importieren
 
 ## Verhalten, das du kennen solltest
 - Eine Bet braucht eine Quote, die höchstens 30 Minuten alt ist.
-- Closing Line = letzter Abruf höchstens 30 Minuten vor Kickoff. Automatisch nur für Spiele mit Tipp oder Bet. Fehlt er, bleibt CLV leer.
+- Reines Tracking: kein CLV, keine automatischen Quoten-Abrufe. Quoten nur auf Knopfdruck.
+- Abrechnung frühestens 5 Stunden nach Kickoff, sobald nflverse den Endstand hat. Stündlich automatisch oder sofort mit "Aktualisieren".
+- ps3838-Import: jede ps3838-Wett-Nr. wird nur einmal übernommen. Wetten, die du schon von Hand erfasst hast, werden markiert und standardmäßig nicht importiert.
 - "Quoten aktualisieren" kostet bis zu 4 Credits. Gratis sind 500 pro Monat; der Rest wird nach dem Abruf angezeigt.
 - Bets lassen sich nur vor Kickoff löschen. Tipps sind endgültig.
 - Unentschieden bei Moneyline zählt als Push.
@@ -66,6 +70,6 @@ Prüfen nach 10 Minuten: `select status_code, content from net._http_response or
 - Sichere deine Bets regelmäßig per CSV-Export.
 
 ## Teststand
-Getestet: Datenbank (Zugriffsschutz, Abrechnung, CLV) gegen lokales PostgreSQL mit nachgebildeter Anmeldung; Datenumwandlung mit echten nflverse-Dateien; Typprüfung der Serverfunktion; Oberfläche im Browser in Handybreite mit simuliertem Supabase.
+Getestet: Datenbank (Zugriffsschutz, Abrechnung, ps3838-Import) gegen lokales PostgreSQL mit nachgebildeter Anmeldung; Datenumwandlung mit echten nflverse-Dateien; Typprüfung der Serverfunktion; Oberfläche im Browser in Handybreite mit simuliertem Supabase.
 
 **Nicht getestet:** echtes Supabase, The Odds API (inkl. Pinnacle-Verfügbarkeit im Gratis-Plan), ESPN-News, GitHub Pages und die Laufzeitgrenzen beim ersten Komplett-Import. Fehlermeldungen einfach hier in den Chat kopieren (ohne Keys).
