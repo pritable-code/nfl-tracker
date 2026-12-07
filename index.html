@@ -600,7 +600,7 @@ async function refresh(button){
   await run(button,async()=>{
     const r=await fn({action:'sync',full:false});
     const open=(await q(sb.from('bets').select('id').is('result',null))).length;
-    toast(`Aktualisiert: ${r.settled?`${r.settled} ${r.settled===1?'Wette':'Wetten'} abgerechnet`:'nichts Neues abgerechnet'}${open?`, ${open} noch offen (Abrechnung, sobald das Spiel beendet ist)`:''}`);
+    toast(`Aktualisiert: ${r.settled?`${r.settled} ${r.settled===1?'Wette':'Wetten'} abgerechnet`:'nichts Neues abgerechnet'}${open?`, ${open} noch offen (Abrechnung, sobald das Spiel beendet ist)`:''}${r.espn_error?` · ESPN-Endstände nicht geladen: ${r.espn_error}`:''}`,!!r.espn_error);
     await render()});
 }
 
