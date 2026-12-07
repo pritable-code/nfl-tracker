@@ -595,12 +595,12 @@ async function viewBets(id){
   if(state.arg){history.replaceState(null,'','#bets');if($('#newbet'))$('#newbet').scrollIntoView({block:'start'})}
 }
 
-// Spielstände von nflverse holen und offene Wetten abrechnen (wie der stündliche Abgleich, nur sofort)
+// Spielstände von nflverse und ESPN holen und offene Wetten abrechnen (wie der stündliche Abgleich, nur sofort)
 async function refresh(button){
   await run(button,async()=>{
     const r=await fn({action:'sync',full:false});
     const open=(await q(sb.from('bets').select('id').is('result',null))).length;
-    toast(`Aktualisiert: ${r.settled?`${r.settled} ${r.settled===1?'Wette':'Wetten'} abgerechnet`:'nichts Neues abgerechnet'}${open?`, ${open} noch offen (Abrechnung frühestens 5 Std. nach Kickoff, sobald der Endstand da ist)`:''}`);
+    toast(`Aktualisiert: ${r.settled?`${r.settled} ${r.settled===1?'Wette':'Wetten'} abgerechnet`:'nichts Neues abgerechnet'}${open?`, ${open} noch offen (Abrechnung, sobald das Spiel beendet ist)`:''}`);
     await render()});
 }
 

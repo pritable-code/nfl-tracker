@@ -147,6 +147,38 @@ export const newsRows = (abbr: string, body: any) => {
   return [...out.values()];
 };
 
+// ESPN-Scoreboard: Endstaende der Spiele, die ESPN als beendet meldet (auch "Final/OT").
+// Zuordnung ueber ESPN-Team-ID und Kickoff (hoechstens 36 Std. Abstand). Laufende, verschobene
+// und abgesagte Spiele werden ignoriert.
+type EspnEvent = {
+  date?: string;
+  status?: { type?: { completed?: boolean; state?: string; name?: string } };
+  competitions?: { competitors?: { homeAway?: string; score?: string; team?: { id?: string } }[] }[];
+};
+type GameRef = { game_id: string; home_team: string; away_team: string; kickoff: string };
+const byEspn = (id?: string) => Object.keys(TEAMS).find((k) => String(TEAMS[k][1]) === String(id));
+const score = (v?: string) => (v !== undefined && /^\d+$/.test(String(v).trim()) ? Number(v) : null);
+
+export function espnFinals(body: { events?: EspnEvent[] }, games: GameRef[], at: string) {
+  const out: { game_id: string; espn_home_score: number; espn_away_score: number; espn_final_at: string }[] = [];
+  for (const e of body?.events ?? []) {
+    const t = e.status?.type;
+    if (!t?.completed || t.state !== "post" || !/FINAL/.test(t.name ?? "")) continue;
+    const c = e.competitions?.[0]?.competitors ?? [];
+    const home = c.find((x) => x.homeAway === "home"), away = c.find((x) => x.homeAway === "away");
+    const h = byEspn(home?.team?.id), a = byEspn(away?.team?.id);
+    const hs = score(home?.score), as = score(away?.score);
+    if (!h || !a || hs === null || as === null) continue;
+    const near = (g: GameRef) => Math.abs(Date.parse(g.kickoff) - Date.parse(e.date ?? "")) < 36 * 3600e3;
+    const same = games.find((g) => g.home_team === h && g.away_team === a && near(g));
+    const swapped = same ? undefined : games.find((g) => g.home_team === a && g.away_team === h && near(g));
+    const g = same ?? swapped;
+    if (!g) continue;
+    out.push({ game_id: g.game_id, espn_home_score: same ? hs : as, espn_away_score: same ? as : hs, espn_final_at: at });
+  }
+  return out;
+}
+
 
 const env = (k: string) => Deno.env.get(k) ?? "";
 const db = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"));
@@ -191,6 +223,27 @@ async function syncNfl(full: boolean) {
     return { games: games.length, injuries, warnung: `Injuries nicht geladen: ${(e as Error).message}` };
   }
   return { games: games.length, injuries };
+}
+
+// ESPN-Scoreboard: Endstand direkt nach Spielende (nflverse hat kein "beendet"-Feld und kommt spaeter).
+// Nur fuer Spiele, die vor 2 Std. bis 3 Tagen angepfiffen wurden und noch keinen ESPN-Endstand haben.
+async function syncFinals() {
+  const now = Date.now();
+  const games = await check(db.from("games").select("game_id,home_team,away_team,kickoff").is("espn_final_at", null)
+    .lt("kickoff", new Date(now - 2 * 3600e3).toISOString()).gt("kickoff", new Date(now - 3 * 864e5).toISOString()));
+  if (!games?.length) return 0;
+  const ymd = (t: number) => new Date(t).toISOString().slice(0, 10).replaceAll("-", "");
+  const times = games.map((g) => Date.parse(g.kickoff));
+  // ESPN zaehlt Tage nach US-Ostkuestenzeit: einen Tag frueher anfangen
+  const r = await fetch(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=${ymd(Math.min(...times) - 864e5)}-${ymd(Math.max(...times))}&limit=100`);
+  if (!r.ok) throw new Error(`ESPN ${r.status}`);
+  const rows = espnFinals(await r.json(), games, new Date().toISOString());
+  for (const { game_id, ...x } of rows) await check(db.from("games").update(x).eq("game_id", game_id));
+  return rows.length;
+}
+// Fehler bei ESPN blockieren die Abrechnung nicht (dann wie bisher ueber nflverse nach 5 Std.)
+async function finalsSafe() {
+  try { return { finals: await syncFinals() }; } catch (e) { return { finals: 0, espn_error: (e as Error).message }; }
 }
 
 async function oddsApi(path: string, params: Record<string, string>) {
@@ -256,13 +309,14 @@ async function fetchNews(teams: string[]) {
   return { count };
 }
 
-// Alle 5 Minuten: stuendlich Datenabgleich (Spiele, Ergebnisse, Injuries), jedes Mal Abrechnung.
+// Alle 5 Minuten: stuendlich Datenabgleich (Spiele, Ergebnisse, Injuries), jedes Mal ESPN-Endstaende und Abrechnung.
 // Keine automatischen Quoten-Abrufe mehr (kein CLV): Quoten nur auf Knopfdruck.
 async function cron() {
   const now = new Date();
   const log: Record<string, unknown> = {};
   // einmal pro Stunde: Spiele, Ergebnisse, Injuries
   if (now.getUTCMinutes() < 5) log.sync = await syncNfl(false);
+  Object.assign(log, await finalsSafe());
   log.settled = await check(db.rpc("settle_bets"));
   return log;
 }
@@ -288,8 +342,9 @@ Deno.serve(async (req) => {
     if (!await authorized(req)) return json({ error: "Kein Zugriff" }, 401);
     if (action === "sync") {
       const r = await syncNfl(!!full);
+      const f = await finalsSafe();
       const settled = await check(db.rpc("settle_bets"));
-      return json({ ...r, settled });
+      return json({ ...r, ...f, settled });
     }
     const g = await check(db.from("games").select("home_team,away_team").eq("game_id", game_id).single());
     if (action === "news") return json(await fetchNews([g!.away_team, g!.home_team]));
