@@ -600,7 +600,7 @@ async function refresh(button){
   await run(button,async()=>{
     const r=await fn({action:'sync',full:false});
     const open=(await q(sb.from('bets').select('id').is('result',null))).length;
-    toast(`Aktualisiert: ${r.settled?`${r.settled} ${r.settled===1?'Wette':'Wetten'} abgerechnet`:'nichts Neues abgerechnet'}${open?`, ${open} noch offen (Abrechnung, sobald das Spiel beendet ist)`:''}`);
+    toast(`Aktualisiert: ${r.settled?`${r.settled} ${r.settled===1?'Wette':'Wetten'} abgerechnet`:'nichts Neues abgerechnet'}${open?`, ${open} noch offen (Abrechnung, sobald das Spiel beendet ist)`:''}${r.espn_error?` · ESPN-Endstände nicht geladen: ${r.espn_error}`:''}`,!!r.espn_error);
     await render()});
 }
 
@@ -801,7 +801,7 @@ async function viewStats(id){
       ${kpi('Bilanz',`${s.w}-${s.l}-${s.p}`,hit==null?'W-L-P':`${num(hit*100,1)} % Trefferquote`)}
       ${kpi('Offen',String(openL.length),`${eur(stakeOf(openL))} Einsatz`)}</div>
     <section class="card"><div class="card-h"><div><h2>Bankroll-Verlauf</h2><p class="mut sm">Nach jeder abgerechneten Wette, in der Reihenfolge der Spiele</p></div></div>
-      ${done.length?'<div class="chart" id="chart"></div>':'<div class="empty">Noch keine Wette abgerechnet. Das passiert etwa 5 Stunden nach Kickoff.</div>'}</section>
+      ${done.length?'<div class="chart" id="chart"></div>':'<div class="empty">Noch keine Wette abgerechnet. Das passiert automatisch kurz nach Spielende.</div>'}</section>
     <section class="card"><div class="card-h"><h2>Nach Markt</h2></div>${table(head,[row('Gesamt',bets,'total'),...markets.map(m=>row(MARKETS[m],bets.filter(b=>b.market===m)))],al)}
       <p class="mut sm" style="margin:12px 0 0">Yield = Gewinn geteilt durch abgerechneten Umsatz. Units = Gewinn in Einsätzen. Bei wenigen Wetten ist der Yield vor allem Zufall.</p></section>
     <section class="card"><div class="card-h"><h2>Nach Woche</h2></div>${table(head,weeks.map(w=>row(w,bets.filter(b=>wk(b)===w))),al)}</section>`;
