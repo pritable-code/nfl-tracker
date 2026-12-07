@@ -12,8 +12,11 @@ Dauer etwa 30 Minuten, am besten am PC. Menünamen bei Supabase und GitHub könn
 | `supabase/alt-lines.sql` | Supabase SQL Editor, vor dem Deploy der Funktion (Nachbarlinien) |
 | `supabase/tracking.sql` | Supabase SQL Editor (Abrechnung ohne CLV, ps3838-Import) |
 | `supabase/espn-final.sql` | Supabase SQL Editor, nach `tracking.sql` (Abrechnung direkt nach Spielende) |
+| `supabase/auto-settle.sql` | Supabase SQL Editor, nach `espn-final.sql` (nflverse als zweite Quelle) |
 | `web/index.html` | GitHub-Repository |
 | `supabase/functions/nfl/` | Quellcode der Funktion, nur für spätere Änderungen |
+
+Die Serverfunktion heißt bei dir **dynamic-worker**.
 
 ## 1. The Odds API
 Auf the-odds-api.com den Gratis-Plan wählen. Der Key kommt per E-Mail.
@@ -62,7 +65,7 @@ Prüfen nach 10 Minuten: `select status_code, content from net._http_response or
 ## Verhalten, das du kennen solltest
 - Eine Bet braucht eine Quote, die höchstens 30 Minuten alt ist.
 - Reines Tracking: kein CLV, keine automatischen Quoten-Abrufe. Quoten nur auf Knopfdruck.
-- Abrechnung, sobald ESPN das Spiel als beendet meldet (alle 5 Minuten automatisch oder sofort mit "Aktualisieren"). Fällt ESPN aus, wie bisher über nflverse frühestens 5 Stunden nach Kickoff. Nach 5 Stunden zählt der nflverse-Endstand, falls er abweicht.
+- Abrechnung automatisch kurz nach Spielende: sobald ESPN das Spiel als beendet meldet oder nflverse den Endstand hat (nflverse trägt erst nach Spielende ein, frühestens 2,5 Std. nach Kickoff gewertet). Nach Spielen gleicht die Funktion alle 5 Minuten ab. ESPN-Fehler erscheinen in der Meldung von "Aktualisieren".
 - ps3838-Import: jede ps3838-Wett-Nr. wird nur einmal übernommen. Wetten, die du schon von Hand erfasst hast, werden markiert und standardmäßig nicht importiert.
 - "Quoten aktualisieren" kostet bis zu 4 Credits. Gratis sind 500 pro Monat; der Rest wird nach dem Abruf angezeigt.
 - Bets lassen sich nur vor Kickoff löschen. Tipps sind endgültig.

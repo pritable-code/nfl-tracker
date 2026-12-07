@@ -162,8 +162,9 @@ end $$;
 drop trigger if exists games_espn_score on games;
 create trigger games_espn_score before insert or update on games for each row execute function games_espn_score();
 
--- Abrechnung: sofort, wenn ESPN das Spiel als beendet meldet. Sonst wie bisher aus nflverse,
--- fruehestens 5 Stunden nach Kickoff.
+-- Abrechnung: sofort, wenn ESPN das Spiel als beendet meldet, oder sobald nflverse einen Endstand hat.
+-- nflverse traegt Ergebnisse erst nach Spielende ein (waehrend des Spiels bleibt das Feld leer);
+-- zur Sicherheit trotzdem fruehestens 2,5 Stunden nach Kickoff.
 create or replace function settle_bets() returns int language plpgsql security definer set search_path = public as $$
 declare n int;
 begin
@@ -181,7 +182,7 @@ begin
          - b2.line) * (case when b2.side = 'over' then 1 else -1 end)
       end as d) x
     where g.home_score is not null and g.away_score is not null
-      and (g.espn_final_at is not null or g.kickoff < now() - interval '5 hours')
+      and (g.espn_final_at is not null or g.kickoff < now() - interval '150 minutes')
   ) r where b.id = r.id and (b.result is distinct from r.result);
   get diagnostics n = row_count;
   return n;
