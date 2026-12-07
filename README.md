@@ -11,6 +11,7 @@ Dauer etwa 30 Minuten, am besten am PC. Menünamen bei Supabase und GitHub könn
 | `supabase/manual-bets.sql` | Supabase SQL Editor (eigene Wetten mit eigener Linie und Quote) |
 | `supabase/alt-lines.sql` | Supabase SQL Editor, vor dem Deploy der Funktion (Nachbarlinien) |
 | `supabase/tracking.sql` | Supabase SQL Editor (Abrechnung ohne CLV, ps3838-Import) |
+| `supabase/espn-final.sql` | Supabase SQL Editor, nach `tracking.sql` (Abrechnung direkt nach Spielende) |
 | `web/index.html` | GitHub-Repository |
 | `supabase/functions/nfl/` | Quellcode der Funktion, nur für spätere Änderungen |
 
@@ -61,7 +62,7 @@ Prüfen nach 10 Minuten: `select status_code, content from net._http_response or
 ## Verhalten, das du kennen solltest
 - Eine Bet braucht eine Quote, die höchstens 30 Minuten alt ist.
 - Reines Tracking: kein CLV, keine automatischen Quoten-Abrufe. Quoten nur auf Knopfdruck.
-- Abrechnung frühestens 5 Stunden nach Kickoff, sobald nflverse den Endstand hat. Stündlich automatisch oder sofort mit "Aktualisieren".
+- Abrechnung, sobald ESPN das Spiel als beendet meldet (alle 5 Minuten automatisch oder sofort mit "Aktualisieren"). Fällt ESPN aus, wie bisher über nflverse frühestens 5 Stunden nach Kickoff. Nach 5 Stunden zählt der nflverse-Endstand, falls er abweicht.
 - ps3838-Import: jede ps3838-Wett-Nr. wird nur einmal übernommen. Wetten, die du schon von Hand erfasst hast, werden markiert und standardmäßig nicht importiert.
 - "Quoten aktualisieren" kostet bis zu 4 Credits. Gratis sind 500 pro Monat; der Rest wird nach dem Abruf angezeigt.
 - Bets lassen sich nur vor Kickoff löschen. Tipps sind endgültig.
@@ -72,4 +73,4 @@ Prüfen nach 10 Minuten: `select status_code, content from net._http_response or
 ## Teststand
 Getestet: Datenbank (Zugriffsschutz, Abrechnung, ps3838-Import) gegen lokales PostgreSQL mit nachgebildeter Anmeldung; Datenumwandlung mit echten nflverse-Dateien; Typprüfung der Serverfunktion; Oberfläche im Browser in Handybreite mit simuliertem Supabase.
 
-**Nicht getestet:** echtes Supabase, The Odds API (inkl. Pinnacle-Verfügbarkeit im Gratis-Plan), ESPN-News, GitHub Pages und die Laufzeitgrenzen beim ersten Komplett-Import. Fehlermeldungen einfach hier in den Chat kopieren (ohne Keys).
+**Nicht getestet:** echtes Supabase, The Odds API (inkl. Pinnacle-Verfügbarkeit im Gratis-Plan), ESPN-News und ESPN-Endstände (Zuordnung mit nachgebauten ESPN-Antworten getestet), GitHub Pages und die Laufzeitgrenzen beim ersten Komplett-Import. Fehlermeldungen einfach hier in den Chat kopieren (ohne Keys).

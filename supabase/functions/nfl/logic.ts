@@ -142,3 +142,35 @@ export const newsRows = (abbr: string, body: any) => {
   }
   return [...out.values()];
 };
+
+// ESPN-Scoreboard: Endstaende der Spiele, die ESPN als beendet meldet (auch "Final/OT").
+// Zuordnung ueber ESPN-Team-ID und Kickoff (hoechstens 36 Std. Abstand). Laufende, verschobene
+// und abgesagte Spiele werden ignoriert.
+type EspnEvent = {
+  date?: string;
+  status?: { type?: { completed?: boolean; state?: string; name?: string } };
+  competitions?: { competitors?: { homeAway?: string; score?: string; team?: { id?: string } }[] }[];
+};
+type GameRef = { game_id: string; home_team: string; away_team: string; kickoff: string };
+const byEspn = (id?: string) => Object.keys(TEAMS).find((k) => String(TEAMS[k][1]) === String(id));
+const score = (v?: string) => (v !== undefined && /^\d+$/.test(String(v).trim()) ? Number(v) : null);
+
+export function espnFinals(body: { events?: EspnEvent[] }, games: GameRef[], at: string) {
+  const out: { game_id: string; espn_home_score: number; espn_away_score: number; espn_final_at: string }[] = [];
+  for (const e of body?.events ?? []) {
+    const t = e.status?.type;
+    if (!t?.completed || t.state !== "post" || !/FINAL/.test(t.name ?? "")) continue;
+    const c = e.competitions?.[0]?.competitors ?? [];
+    const home = c.find((x) => x.homeAway === "home"), away = c.find((x) => x.homeAway === "away");
+    const h = byEspn(home?.team?.id), a = byEspn(away?.team?.id);
+    const hs = score(home?.score), as = score(away?.score);
+    if (!h || !a || hs === null || as === null) continue;
+    const near = (g: GameRef) => Math.abs(Date.parse(g.kickoff) - Date.parse(e.date ?? "")) < 36 * 3600e3;
+    const same = games.find((g) => g.home_team === h && g.away_team === a && near(g));
+    const swapped = same ? undefined : games.find((g) => g.home_team === a && g.away_team === h && near(g));
+    const g = same ?? swapped;
+    if (!g) continue;
+    out.push({ game_id: g.game_id, espn_home_score: same ? hs : as, espn_away_score: same ? as : hs, espn_final_at: at });
+  }
+  return out;
+}

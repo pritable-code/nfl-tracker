@@ -15,7 +15,8 @@ create table if not exists games (
   gameday date not null, gametime text, kickoff timestamptz,
   away_team text not null, home_team text not null,
   away_score int, home_score int, location text, div_game boolean,
-  away_coach text, home_coach text, odds_event_id text
+  away_coach text, home_coach text, odds_event_id text,
+  espn_home_score int, espn_away_score int, espn_final_at timestamptz
 );
 create index if not exists games_season on games(season, week);
 create index if not exists games_teams on games(home_team, away_team);
@@ -147,7 +148,22 @@ begin
   return v_id;
 end $$;
 
--- Abrechnung aus den Endstaenden (nflverse), fruehestens 5 Stunden nach Kickoff. Kein CLV mehr.
+-- ESPN-Endstand in home_score/away_score uebernehmen: bis 5 Std. nach Kickoff immer
+-- (nflverse koennte dann noch einen Zwischenstand haben), danach nur, solange nflverse keinen Stand hat.
+create or replace function games_espn_score() returns trigger language plpgsql set search_path = public as $$
+begin
+  if new.espn_final_at is not null and new.espn_home_score is not null and new.espn_away_score is not null
+     and (new.home_score is null or new.away_score is null or new.kickoff > now() - interval '5 hours') then
+    new.home_score := new.espn_home_score;
+    new.away_score := new.espn_away_score;
+  end if;
+  return new;
+end $$;
+drop trigger if exists games_espn_score on games;
+create trigger games_espn_score before insert or update on games for each row execute function games_espn_score();
+
+-- Abrechnung: sofort, wenn ESPN das Spiel als beendet meldet. Sonst wie bisher aus nflverse,
+-- fruehestens 5 Stunden nach Kickoff.
 create or replace function settle_bets() returns int language plpgsql security definer set search_path = public as $$
 declare n int;
 begin
@@ -165,8 +181,7 @@ begin
          - b2.line) * (case when b2.side = 'over' then 1 else -1 end)
       end as d) x
     where g.home_score is not null and g.away_score is not null
-      -- Ergebnis erst 5 Stunden nach Kickoff werten
-      and g.kickoff < now() - interval '5 hours'
+      and (g.espn_final_at is not null or g.kickoff < now() - interval '5 hours')
   ) r where b.id = r.id and (b.result is distinct from r.result);
   get diagnostics n = row_count;
   return n;
