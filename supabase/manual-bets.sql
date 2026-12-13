@@ -15,7 +15,7 @@ begin
     raise exception 'Seite passt nicht zum Markt';
   end if;
   if p_price is null or p_price <= 1 then raise exception 'Quote muss groesser als 1 sein (Dezimalquote)'; end if;
-  if p_stake is null or p_stake <= 0 then raise exception 'Einsatz muss groesser als 0 sein'; end if;
+  if p_stake is null or p_stake < 22 then raise exception 'Mindesteinsatz ist 22 EUR'; end if;
   if p_market = 'h2h' then
     p_line := null;
   else
