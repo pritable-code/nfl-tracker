@@ -13,6 +13,7 @@ Dauer etwa 30 Minuten, am besten am PC. Menünamen bei Supabase und GitHub könn
 | `supabase/tracking.sql` | Supabase SQL Editor (Abrechnung ohne CLV, ps3838-Import) |
 | `supabase/espn-final.sql` | Supabase SQL Editor, nach `tracking.sql` (Abrechnung direkt nach Spielende) |
 | `supabase/auto-settle.sql` | Supabase SQL Editor, nach `espn-final.sql` (nflverse als zweite Quelle) |
+| `supabase/edit-bets.sql` | Supabase SQL Editor, nach `schema.sql`, `manual-bets.sql` und `alt-lines.sql` (ohne Blind-Tipp, Mindesteinsatz 22 €, Wetten bearbeiten) |
 | `web/index.html` | GitHub-Repository |
 | `supabase/functions/nfl/` | Quellcode der Funktion, nur für spätere Änderungen |
 
