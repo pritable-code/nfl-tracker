@@ -5,9 +5,9 @@ create table if not exists app_users (user_id uuid primary key);
 
 create table if not exists settings (
   user_id uuid primary key default auth.uid(),
-  blind_mode boolean not null default true,
+  blind_mode boolean not null default false, -- Blind-Tipp entfernt, Spalte bleibt nur fuer alte Daten
   bankroll numeric not null default 2000,
-  stake numeric not null default 10
+  stake numeric not null default 22 check (stake >= 22)
 );
 
 create table if not exists games (
@@ -78,10 +78,7 @@ create or replace function is_app_user() returns boolean language sql stable sec
 $$ select exists (select 1 from app_users where user_id = auth.uid()) $$;
 
 create or replace function can_see_odds(g text) returns boolean language sql stable security definer set search_path = public as
-$$ select is_app_user() and (
-     exists (select 1 from tips where user_id = auth.uid() and game_id = g)
-     or exists (select 1 from settings where user_id = auth.uid() and not blind_mode)
-     or exists (select 1 from games where game_id = g and kickoff <= now())) $$;
+$$ select is_app_user() $$;
 
 -- Tipp: Zeitstempel und Blind-Status setzt die Datenbank; nach Kickoff nicht mehr moeglich.
 create or replace function tips_guard() returns trigger language plpgsql security definer set search_path = public as $$
@@ -113,7 +110,7 @@ begin
        or (p_market in ('total','tt_home','tt_away') and p_side in ('over','under'))) then
     raise exception 'Seite passt nicht zum Markt';
   end if;
-  if not can_see_odds(p_game) then raise exception 'Erst den Blind-Tipp speichern'; end if;
+  if not can_see_odds(p_game) then raise exception 'Kein Zugriff'; end if;
   if p_odds_id is not null and p_price is null then
     select * into o from odds where id = p_odds_id and game_id = p_game and market = p_market;
     if o.id is null then raise exception 'Quote nicht gefunden: bitte neu laden'; end if;
@@ -142,7 +139,7 @@ begin
   end if;
   insert into bets(user_id, game_id, market, side, line, price, stake, source, reason, blind, quote_time, snapshot)
   values (auth.uid(), p_game, p_market, p_side, v_line, v_price,
-    coalesce((select stake from settings where user_id = auth.uid()), 10), v_source, p_reason,
+    coalesce((select stake from settings where user_id = auth.uid()), 22), v_source, p_reason,
     coalesce((select blind from tips where user_id = auth.uid() and game_id = p_game), false), v_time, p_snapshot)
   returning id into v_id;
   return v_id;
