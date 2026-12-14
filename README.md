@@ -14,6 +14,7 @@ Dauer etwa 30 Minuten, am besten am PC. Menünamen bei Supabase und GitHub könn
 | `supabase/espn-final.sql` | Supabase SQL Editor, nach `tracking.sql` (Abrechnung direkt nach Spielende) |
 | `supabase/auto-settle.sql` | Supabase SQL Editor, nach `espn-final.sql` (nflverse als zweite Quelle) |
 | `supabase/edit-bets.sql` | Supabase SQL Editor, nach `schema.sql`, `manual-bets.sql` und `alt-lines.sql` (ohne Blind-Tipp, Mindesteinsatz 22 €, Wetten bearbeiten) |
+| `supabase/import-overwrite.sql` | Supabase SQL Editor, nach `schema.sql` und `tracking.sql` (ps3838-Import überschreibt passende Handwetten) |
 | `web/index.html` | GitHub-Repository |
 | `supabase/functions/nfl/` | Quellcode der Funktion, nur für spätere Änderungen |
 
@@ -67,7 +68,7 @@ Prüfen nach 10 Minuten: `select status_code, content from net._http_response or
 - Eine Bet braucht eine Quote, die höchstens 30 Minuten alt ist.
 - Reines Tracking: kein CLV, keine automatischen Quoten-Abrufe. Quoten nur auf Knopfdruck.
 - Abrechnung automatisch kurz nach Spielende: sobald ESPN das Spiel als beendet meldet oder nflverse den Endstand hat (nflverse trägt erst nach Spielende ein, frühestens 2,5 Std. nach Kickoff gewertet). Nach Spielen gleicht die Funktion alle 5 Minuten ab. ESPN-Fehler erscheinen in der Meldung von "Aktualisieren".
-- ps3838-Import: jede ps3838-Wett-Nr. wird nur einmal übernommen. Wetten, die du schon von Hand erfasst hast, werden markiert und standardmäßig nicht importiert.
+- ps3838-Import: jede ps3838-Wett-Nr. wird nur einmal übernommen. Passt eine Wette zu einer Handwette (gleiches Spiel, gleicher Markt, gleiche Seite, Linie höchstens 3 Punkte daneben), bekommt die Handwette Linie, Quote, Einsatz und Zeit aus dem Export und wird neu abgerechnet. Die Notiz bleibt. In der Vorschau abschaltbar.
 - "Quoten aktualisieren" kostet bis zu 4 Credits. Gratis sind 500 pro Monat; der Rest wird nach dem Abruf angezeigt.
 - Bets lassen sich nur vor Kickoff löschen. Tipps sind endgültig.
 - Unentschieden bei Moneyline zählt als Push.

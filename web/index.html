@@ -580,7 +580,7 @@ async function viewBets(id){
       <button class="btn pri block" id="nbsave">Wette speichern</button>
     </form></section>`
     :`<section class="card empty"><b>Keine Spiele in den nächsten 3 Wochen</b>Sobald neue Spiele im Spielplan stehen, kannst du hier Wetten erfassen.</section>`;
-  const importer=`<section class="card" id="imp"><div class="card-h"><div><h2>ps3838-Export importieren</h2><p class="mut sm">Die .xls-Datei aus dem ps3838-Export. Bereits importierte Wetten werden übersprungen.</p></div></div>
+  const importer=`<section class="card" id="imp"><div class="card-h"><div><h2>ps3838-Export importieren</h2><p class="mut sm">Die .xls-Datei aus dem ps3838-Export. Bereits importierte Wetten werden übersprungen, passende Handwetten überschrieben.</p></div></div>
     <label class="drop" id="drop"><input type="file" id="impf" accept=".xls,.xlsx" class="sr"><b>Datei hier ablegen</b><span>oder hier klicken, um sie auszuwählen</span></label>
     <div id="impres"></div></section>`;
   const form=`<div class="seg modes" id="mode" role="group" aria-label="Erfassen">${[['manual','Manuell'],['import','ps3838-Import']].map(([k,t])=>`<button type="button" data-v="${k}" class="${state.mode===k?'on':''}" aria-pressed="${state.mode===k}">${t}</button>`).join('')}</div>
@@ -667,7 +667,7 @@ async function readExport(file,bets){
   // Spiele zu den Wetten suchen (gleiche Teams, Spieltag ±1 Tag)
   const shift=(d,n)=>new Date(Date.parse(d)+n*864e5).toISOString().slice(0,10),days=found.map(b=>b.day).sort();
   const games=found.length?await all(()=>sb.from('games').select('game_id,season,week,gameday,home_team,away_team').gte('gameday',shift(days[0],-1)).lte('gameday',shift(days[days.length-1],1))):[];
-  const done=new Set(bets.filter(b=>b.source==='ps3838').map(b=>String(b.reason).replace('ps3838 #','')));
+  const done=new Set(bets.filter(b=>b.source==='ps3838').map(b=>(String(b.reason).match(/^ps3838 #(\d+)/)||[])[1]));
   const res={file:file.name,fresh:[],dupes:[],known:[],skip};
   for(const x of found){
     if(done.has(x.bid)){res.known.push(x);continue}
@@ -676,37 +676,57 @@ async function readExport(file,bets){
     x.g=g[0];
     x.market=x.kind==='tt'?(x.team===x.g.home_team?'tt_home':'tt_away'):x.kind;
     x.side=x.kind==='total'||x.kind==='tt'?x.ou:x.team===x.g.home_team?'home':'away';
-    // gleiche Wette schon von Hand erfasst?
-    const twin=bets.find(b=>b.source!=='ps3838'&&b.game_id===x.g.game_id&&b.market===x.market&&b.side===x.side&&(x.market==='h2h'||Number(b.line)===x.line));
-    (twin?res.dupes:res.fresh).push(x);
+    res.fresh.push(x);
   }
+  matchManual(res.fresh,bets);
+  res.dupes=res.fresh.filter(x=>x.twin);res.fresh=res.fresh.filter(x=>!x.twin);
   return res;
+}
+// Gleiche Wette schon von Hand erfasst? Gleiches Spiel, gleicher Markt, gleiche Seite.
+// Linie darf bis 3 Punkte abweichen (Tippfehler, Linie hat sich bewegt). Jede Handwette passt zu hoechstens
+// einer ps3838-Wette: erst gleiche Linie, dann naechste Linie, bei Gleichstand naechster Einsatz und Quote.
+const MAX_LINE_GAP=3;
+function matchManual(found,bets){
+  const pairs=[];
+  for(const x of found)for(const b of bets){
+    if(b.source==='ps3838'||b.game_id!==x.g.game_id||b.market!==x.market||b.side!==x.side)continue;
+    const gap=x.market==='h2h'?0:Math.abs(Number(b.line)-x.line);
+    if(!(gap<=MAX_LINE_GAP))continue;
+    pairs.push({x,b,cost:[gap,Math.abs(Number(b.stake)-x.stake),Math.abs(Number(b.price)-x.price)]});
+  }
+  pairs.sort((p,q)=>p.cost[0]-q.cost[0]||p.cost[1]-q.cost[1]||p.cost[2]-q.cost[2]);
+  const used=new Set();
+  for(const p of pairs){if(p.x.twin||used.has(p.b.id))continue;p.x.twin=p.b;used.add(p.b.id)}
 }
 function showImport(bets){
   const r=state.imp,out=$('#impres');if(!out||!r)return;
   const line=x=>`<div><span><b>${esc(x.pick)}</b> · ${esc(x.g?`${x.g.away_team} @ ${x.g.home_team}`:`${x.a} vs ${x.b}`)}</span><span>${odd(x.price)} · ${eur(x.stake)}</span>
     <small>${x.g?`Woche ${x.g.week} · `:''}${esc(x.placed.slice(0,16))} · #${esc(x.bid)}${x.book?` · ${{win:'Gewonnen',loss:'Verloren',push:'Push'}[x.book]}`:' · offen'}</small></div>`;
-  const pick=[...r.fresh,...(r.withDupes?r.dupes:[])];
+  const keep=r.keepManual===true,pick=[...r.fresh,...(keep?[]:r.dupes)];
+  const ch=(a,b,f)=>a===b?f(b):`<s>${f(a)}</s> → <b>${f(b)}</b>`,ln=(v,sp)=>v==null?'–':(sp&&v>0?'+':'')+num(v,1);
+  const twin=x=>{const b=x.twin,diff=[Number(b.line)!==x.line&&x.market!=='h2h'?`Linie ${ch(Number(b.line),x.line,v=>ln(v,x.market==='spread'))}`:'',
+      Number(b.price)!==x.price?`Quote ${ch(Number(b.price),x.price,odd)}`:'',Number(b.stake)!==x.stake?`Einsatz ${ch(Number(b.stake),x.stake,eur)}`:''].filter(Boolean);
+    return `<small>Handwette: ${diff.length?diff.join(' · '):'gleiche Werte'}${b.result?' · wird neu abgerechnet':''}</small>`};
   out.innerHTML=`<div class="imp-sum">
       ${r.fresh.length?`<span class="pill open">${r.fresh.length} neu</span>`:''}
-      ${r.dupes.length?`<span class="pill warn">${r.dupes.length} evtl. doppelt</span>`:''}
+      ${r.dupes.length?`<span class="pill warn">${r.dupes.length} ${keep?'schon von Hand erfasst':r.dupes.length===1?'ersetzt Handwette':'ersetzen Handwetten'}</span>`:''}
       ${r.known.length?`<span class="pill">${r.known.length} schon importiert</span>`:''}
       ${r.skip.length?`<span class="pill loss">${r.skip.length} nicht importierbar</span>`:''}</div>
     <p class="mut sm" style="margin:0">${esc(r.file)}</p>
     ${r.fresh.length?`<div class="imp-h">Neue Wetten</div><div class="imp-list">${r.fresh.map(line).join('')}</div>`:''}
-    ${r.dupes.length?`<div class="imp-h">Schon von Hand erfasst?</div><p class="mut sm" style="margin:0">Gleiches Spiel, gleicher Markt, gleiche Linie wie eine manuell erfasste Wette.</p><div class="imp-list">${r.dupes.map(line).join('')}</div>
-      <label class="check"><input type="checkbox" id="impdup" ${r.withDupes?'checked':''}> Diese trotzdem importieren</label>`:''}
+    ${r.dupes.length?`<div class="imp-h">Schon von Hand erfasst</div><p class="mut sm" style="margin:0">Gleiches Spiel, gleicher Markt, gleiche Seite wie eine manuell erfasste Wette. Die Handwette bekommt die Werte aus dem Export, deine Notiz bleibt.</p><div class="imp-list">${r.dupes.map(x=>line(x).replace(/<\/div>$/,twin(x)+'</div>')).join('')}</div>
+      <label class="check"><input type="checkbox" id="impdup" ${keep?'':'checked'}> Handwetten mit den ps3838-Werten überschreiben</label>`:''}
     ${r.skip.length?`<details><summary class="imp-h">Nicht importierbar (${r.skip.length})</summary><div class="imp-list">${r.skip.map(x=>`<div><span>${esc(x.text)}</span><span class="mut">#${esc(x.bid)}</span><small>${esc(x.why)}</small></div>`).join('')}</div></details>`:''}
     ${pick.length?`<button class="btn pri block" id="impgo">${pick.length} ${pick.length===1?'Wette':'Wetten'} importieren</button>`
       :`<p class="mut" style="margin:12px 0 0">Nichts Neues zu importieren.</p>`}
     <button class="btn block" id="impx" style="margin-top:8px">Andere Datei wählen</button>`;
-  if($('#impdup'))$('#impdup').onchange=e=>{r.withDupes=e.target.checked;showImport(bets)};
+  if($('#impdup'))$('#impdup').onchange=e=>{r.keepManual=!e.target.checked;showImport(bets)};
   $('#impx').onclick=()=>{state.imp=null;out.innerHTML='';$('#impf').click()};
   if($('#impgo'))$('#impgo').onclick=e=>run(e.currentTarget,async()=>{
-    const rows=pick.map(({bid,placed,day,a,b,kind,team,ou,line,price,stake})=>({bid,placed,day,a,b,kind,team,ou,line,price,stake}));
-    const n=await q(sb.rpc('import_ps3838',{p_rows:rows}));
+    const rows=pick.map(({bid,placed,day,a,b,kind,team,ou,line,price,stake,twin})=>({bid,placed,day,a,b,kind,team,ou,line,price,stake,replace_id:twin?.id??null}));
+    const n=await q(sb.rpc('import_ps3838',{p_rows:rows})),rep=rows.filter(x=>x.replace_id).length;
     state.imp=null;state.mode='manual';
-    toast(`✓ ${n} ${n===1?'Wette':'Wetten'} importiert`);await render()});
+    toast(`✓ ${n} ${n===1?'Wette':'Wetten'} importiert${rep?`, davon ${rep} ${rep===1?'Handwette':'Handwetten'} überschrieben`:''}`);await render()});
 }
 
 function betForm(upcoming,nb){
