@@ -167,12 +167,6 @@ tr.sub td:first-child{padding-left:14px;font-weight:500;color:var(--ink2)}
 tr.cur td,tr.cur td:first-child{background:var(--acc-weak)}
 .lnk{border:0;background:none;padding:0;font:inherit;font-weight:600;color:var(--acc);cursor:pointer;text-align:left}
 .period{margin-bottom:14px}
-.md h3{font-size:15px;margin:16px 0 6px}
-.md h3:first-child{margin-top:0}
-.md p{margin:6px 0}
-.md ul,.md ol{margin:6px 0;padding-left:20px}
-.md li{margin:3px 0}
-.md code{background:var(--soft);border-radius:4px;padding:0 4px;font-size:13px}
 
 /* Chart */
 .chart{position:relative;user-select:none;-webkit-user-select:none;touch-action:pan-y}
@@ -310,7 +304,7 @@ function hitRate(done){
   const d=done.filter(b=>b.result==='win'||b.result==='loss'),w=d.filter(b=>b.result==='win').length;
   return {hit:d.length?w/d.length:null,breakeven:d.length?d.reduce((s,b)=>s+1/Number(b.price),0)/d.length:null};
 }
-// ---- Auswertung nach Zeitraum und Merkmal (gleiche Regeln wie supabase/functions/nfl/insights.ts) ----
+// ---- Auswertung nach Zeitraum und Merkmal ----
 const PERIODS=[['week','Woche'],['month','Monat'],['season','Season'],['all','Alltime']];
 const BERLIN_MONTH=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit'});
 function periodKey(kind,b){
@@ -342,6 +336,32 @@ const STAT_GROUPS=[
   ['Team Totals',b=>b.market==='tt_home'||b.market==='tt_away',[side('Over','over'),side('Under','under'),['Heimteam',b=>b.market==='tt_home'],['Auswärtsteam',b=>b.market==='tt_away']]],
   ['Moneyline',b=>b.market==='h2h',[role('Favorit'),role('Underdog'),side('Heim','home'),side('Auswärts','away')]],
 ];
+// Text fuer die Analyse im Claude-Chat: Kennzahlen fuer den Zeitraum und Alltime, dazu jede Wette als Zeile
+function claudeText(bets,kind,key){
+  const p=v=>v==null?'–':(v*100).toFixed(1)+' %',e=v=>(v>=0?'+':'')+v.toFixed(2)+' €';
+  const line=(name,l)=>{const x=summary(l);return `${name}: ${x.n} Wetten${x.open?` (${x.open} offen)`:''}, ${x.w}-${x.l}-${x.p}, Treffer ${p(x.hit)} (nötig ${p(x.breakeven)}), Gewinn ${e(x.profit)}, Yield ${p(x.roi)}, ${x.units.toFixed(2)} Units`};
+  const block=l=>groupRows(l).map(g=>(g.level===2?'  ':'')+line(g.name,g.bets)).join('\n');
+  const scope=bets.filter(b=>periodKey(kind,b)===key);
+  const cell=v=>String(v??'').replace(/[;\r\n]+/g,' ').trim();
+  const rows=[...bets].sort((a,b)=>a.games.kickoff.localeCompare(b.games.kickoff)).map(b=>{const g=b.games;
+    const team=b.market==='tt_home'?g.home_team:b.market==='tt_away'?g.away_team:b.side==='home'?g.home_team:b.side==='away'?g.away_team:'';
+    return [g.kickoff.slice(0,10),`${g.season}-W${g.week}`,`${g.away_team}@${g.home_team}`,MARKETS[b.market],team,b.side,b.line,b.price,b.stake,b.result||'offen',b.profit,
+      betRole(b),g.home_score!=null?`${g.away_score}:${g.home_score}`:'',kind!=='all'&&periodKey(kind,b)===key?'ja':'',b.reason].map(cell).join(';')});
+  return `Analysiere meine NFL-Wetten (ps3838, Dezimalquoten, Mindesteinsatz 22 €, Start-Bankroll ${num(settings?.bankroll??2000,0)} €). Units = Gewinn geteilt durch Einsatz. Spread-Linie aus Sicht der gewetteten Seite (negativ = Favorit).
+Bitte: Was funktioniert, was nicht, und was soll ich konkret ändern? Nenne bei jeder Aussage die Stichprobe und trenne Signal von Zufall. Vergleiche Trefferquote mit der nötigen Trefferquote.
+
+Zeitraum im Fokus: ${periodName(kind,key)}
+${kind==='all'?'':`
+## Kennzahlen ${periodName(kind,key)}
+${scope.length?block(scope):'Keine Wetten.'}
+`}
+## Kennzahlen Alltime
+${block(bets)}
+
+## Alle Wetten
+datum;woche;spiel;markt;team;seite;linie;quote;einsatz;ergebnis;gewinn;rolle;endstand;im_fokus;notiz
+${rows.join('\n')}`;
+}
 function groupRows(bets){
   const out=[{name:'Gesamt',bets,level:0}];
   for(const [name,f,subs] of STAT_GROUPS){
@@ -924,8 +944,8 @@ async function viewStats(id){
     <section class="card"><div class="card-h"><div><h2>Nach Markt und Seite</h2><p class="mut sm">${esc(label)}</p></div></div>
       ${table(head,groupRows(sel).map(g=>row(g.name,g.bets,['total','grp','sub'][g.level])),al)}
       <p class="mut sm" style="margin:12px 0 0">Treffer = Siege geteilt durch Siege plus Niederlagen (ohne Push). Nötig = Trefferquote, die du bei deinen Quoten für ±0 brauchst; grün, wenn du darüber liegst. Spread-Favorit = negative Linie auf deiner Seite. Bei wenigen Wetten ist das vor allem Zufall.</p></section>
-    <section class="card ai"><div class="card-h"><div><h2>KI-Analyse</h2><p class="mut sm">${esc(label)} · Claude prüft deine Wetten und schlägt vor, was du besser machen kannst</p></div><button class="btn sm pri" id="aiRun">Analysieren</button></div>
-      <div id="aiOut"><p class="mut sm">Lädt …</p></div></section>
+    <section class="card ai"><div class="card-h"><div><h2>Analyse mit Claude</h2><p class="mut sm">${esc(label)} · Kopiert Kennzahlen und alle Wetten als Text. Im Claude-Chat einfügen und fragen, wo du besser werden kannst.</p></div><button class="btn sm pri" id="copyClaude">Für Claude kopieren</button></div>
+      <div id="copyOut"></div></section>
     <section class="card"><div class="card-h"><h2>${{week:'Nach Woche',month:'Nach Monat',season:'Nach Season',all:'Nach Season'}[kind]}</h2></div>${table(head,verlauf,al)}</section>`;
   const pick=k=>{state.perKey=k;render()};
   $$('[data-per]').forEach(b=>b.onclick=()=>{state.per=b.dataset.per;state.perKey=null;render()});
@@ -937,11 +957,13 @@ async function viewStats(id){
   }
   $('#bankEdit').onclick=()=>editBankroll(all_.profit,stakeOf(openAll));
   $('#refresh').onclick=e=>refresh(e.currentTarget);
-  $('#aiRun').onclick=e=>run(e.currentTarget,async()=>{
-    $('#aiOut').innerHTML='<p class="mut sm">Analyse läuft. Das dauert meist 20 bis 60 Sekunden …</p>';
-    try{showInsight(await fn({action:'insights',kind,key}))}catch(err){$('#aiOut').innerHTML=`<p class="bad sm">${esc(err.message)}</p>`;throw err}
-  });
-  loadInsight(id,kind,key);
+  $('#copyClaude').onclick=async()=>{
+    const text=claudeText(bets,kind,key);
+    try{await navigator.clipboard.writeText(text);toast(`Kopiert: ${bets.length} Wetten. Jetzt im Claude-Chat einfügen.`)}
+    catch{ // ohne Zwischenablage: Text zum Markieren anzeigen
+      $('#copyOut').innerHTML='<p class="mut sm">Kopieren ging nicht automatisch. Text markieren und kopieren:</p><textarea rows="8" readonly></textarea>';
+      const t=$('#copyOut textarea');t.value=text;t.focus();t.select()}
+  };
   if(kind==='all'&&done.length){
     const order=[...done].sort((a,b)=>a.games.kickoff.localeCompare(b.games.kickoff)||String(a.placed_at).localeCompare(String(b.placed_at)));
     let y=start;
@@ -949,32 +971,6 @@ async function viewStats(id){
     const el=$('#chart'),draw=()=>el.isConnected&&drawChart(el,pts,start);
     draw();window.onresize=draw;
   }
-}
-// Letzte gespeicherte KI-Analyse fuer den Zeitraum (kostet nichts)
-async function loadInsight(id,kind,key){
-  const {data,error}=await sb.from('ai_insights').select('*').eq('scope_kind',kind).eq('scope_key',key).order('created_at',{ascending:false}).limit(1);
-  const out=$('#aiOut');if(id!==rid||!out)return;
-  if(error){out.innerHTML=`<p class="mut sm">${/ai_insights/.test(error.message)?'Noch nicht eingerichtet: führe <b>supabase/insights.sql</b> im SQL Editor aus.':esc(error.message)}</p>`;return}
-  if(data[0])showInsight(data[0]);
-  else out.innerHTML='<p class="mut sm">Für diesen Zeitraum gibt es noch keine Analyse. Ein Klick auf „Analysieren“ kostet über deinen Anthropic-Key meist nur wenige Cent.</p>';
-}
-function showInsight(r){
-  const out=$('#aiOut');if(!out)return;
-  out.innerHTML=`<div class="md">${md(r.content)}</div><p class="mut sm" style="margin:10px 0 0">Stand ${when(r.created_at)} · ${r.bets_count} Wetten · ${esc(r.model)}. Keine Garantie, prüfe die Vorschläge selbst.</p>`;
-}
-// Kleines Markdown: Ueberschriften, Listen, fett, kursiv. Alles wird vorher escaped.
-function md(text){
-  const inline=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/(^|[^*])\*([^*\s][^*]*)\*/g,'$1<i>$2</i>').replace(/`([^`]+)`/g,'<code>$1</code>');
-  let html='',list=null;
-  const close=()=>{if(list){html+=`</${list}>`;list=null}};
-  for(const raw of String(text||'').split('\n')){
-    const l=raw.trimEnd(),h=l.match(/^#{1,4}\s+(.*)/),ul=l.match(/^\s*[-*•]\s+(.*)/),ol=l.match(/^\s*\d+[.)]\s+(.*)/);
-    if(h){close();html+=`<h3>${inline(h[1])}</h3>`}
-    else if(ul||ol){const t=ul?'ul':'ol';if(list!==t){close();html+=`<${t}>`;list=t}html+=`<li>${inline((ul||ol)[1])}</li>`}
-    else if(!l.trim())close();
-    else{close();html+=`<p>${inline(l)}</p>`}
-  }
-  close();return html;
 }
 function niceStep(raw){const p=10**Math.floor(Math.log10(raw)),m=raw/p;return (m<=1?1:m<=2?2:m<=5?5:10)*p}
 function drawChart(el,pts,base){

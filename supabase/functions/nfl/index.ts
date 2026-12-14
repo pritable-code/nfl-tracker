@@ -1,7 +1,6 @@
 // Edge Function "nfl": holt NFL-Daten, News und Pinnacle-Referenzquoten.
-// Secrets: ODDS_API_KEY, CRON_SECRET, ANTHROPIC_API_KEY (nur fuer die KI-Analyse). "Verify JWT" ausschalten, die Pruefung passiert hier.
+// Secrets: ODDS_API_KEY, CRON_SECRET. "Verify JWT" ausschalten, die Pruefung passiert hier.
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { analyze, type Bet, INSIGHT_MODEL, insightInput, type ScopeKind } from "./insights.ts";
 import { altRows, espnFinals, gameRows, injuryRows, matchGame, newsRows, oddsRows, type OddsEvent, parseCsv, TEAMS } from "./logic.ts";
 
 const env = (k: string) => Deno.env.get(k) ?? "";
@@ -145,46 +144,25 @@ async function cron() {
   return log;
 }
 
-// Liefert die User-ID, wenn der Aufrufer angemeldet und freigeschaltet ist
 async function authorized(req: Request) {
   const token = (req.headers.get("authorization") ?? "").replace(/^Bearer /i, "");
   const { data } = await db.auth.getUser(token);
-  if (!data.user) return null;
+  if (!data.user) return false;
   const row = await check(db.from("app_users").select("user_id").eq("user_id", data.user.id).maybeSingle());
-  return row ? data.user.id : null;
-}
-
-// KI-Analyse fuer einen Zeitraum: liest alle Wetten des Users, fragt Claude, speichert die Antwort
-async function insights(userId: string, kind: ScopeKind, key: string) {
-  if (!["week", "month", "season", "all"].includes(kind) || typeof key !== "string" || key.length > 20) throw new Error("Ungültiger Zeitraum");
-  const bets: Bet[] = [];
-  for (let i = 0; ; i += 1000) {
-    const page = (await check(db.from("bets").select("market,side,line,price,stake,result,profit,placed_at,reason,source,games(season,week,kickoff,home_team,away_team,home_score,away_score)")
-      .eq("user_id", userId).order("id").range(i, i + 999))) ?? [];
-    bets.push(...(page as unknown as Bet[]));
-    if (page.length < 1000) break;
-  }
-  if (!bets.some((b) => b.result)) throw new Error("Noch keine abgerechneten Wetten zum Auswerten.");
-  const { text, model } = await analyze(insightInput(bets, kind, key), env("ANTHROPIC_API_KEY"));
-  const row = await check(db.from("ai_insights").insert({ user_id: userId, scope_kind: kind, scope_key: key, model: model ?? INSIGHT_MODEL,
-    content: text, bets_count: bets.length } as never).select("*").single());
-  return row;
+  return !!row;
 }
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   const json = (b: unknown, status = 200) => Response.json(b, { status, headers: CORS });
   try {
-    const body = await req.json();
-    const { action, game_id, full } = body;
+    const { action, game_id, full } = await req.json();
     const secret = env("CRON_SECRET");
     if (action === "cron") {
       if (!secret || req.headers.get("x-cron-secret") !== secret) return json({ error: "Kein Zugriff" }, 401);
       return json(await cron());
     }
-    const userId = await authorized(req);
-    if (!userId) return json({ error: "Kein Zugriff" }, 401);
-    if (action === "insights") return json(await insights(userId, body.kind, body.key));
+    if (!await authorized(req)) return json({ error: "Kein Zugriff" }, 401);
     if (action === "sync") {
       const r = await syncNfl(!!full);
       const f = await finalsSafe();
