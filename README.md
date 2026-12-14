@@ -14,7 +14,6 @@ Dauer etwa 30 Minuten, am besten am PC. Menünamen bei Supabase und GitHub könn
 | `supabase/espn-final.sql` | Supabase SQL Editor, nach `tracking.sql` (Abrechnung direkt nach Spielende) |
 | `supabase/auto-settle.sql` | Supabase SQL Editor, nach `espn-final.sql` (nflverse als zweite Quelle) |
 | `supabase/edit-bets.sql` | Supabase SQL Editor, nach `schema.sql`, `manual-bets.sql` und `alt-lines.sql` (ohne Blind-Tipp, Mindesteinsatz 22 €, Wetten bearbeiten) |
-| `supabase/insights.sql` | Supabase SQL Editor (speichert die KI-Analysen der Auswertung) |
 | `supabase/import-overwrite.sql` | Supabase SQL Editor, nach `schema.sql` und `tracking.sql` (ps3838-Import überschreibt passende Handwetten) |
 | `web/index.html` | GitHub-Repository |
 | `supabase/functions/nfl/` | Quellcode der Funktion, nur für spätere Änderungen |
@@ -55,14 +54,6 @@ App öffnen, anmelden, Setup > **Alles seit 1999 laden**.
 ## 7. Zeitplan (Ergebnisse, Abrechnung)
 In `cron.sql` `PROJEKT` und `CRONWERT` ersetzen und im SQL Editor ausführen.
 Prüfen nach 10 Minuten: `select status_code, content from net._http_response order by created desc limit 5;` Erwartet: 200.
-
-## 7b. KI-Analyse (optional)
-Die Seite Auswertung kann deine Wetten von Claude (Anthropic) analysieren lassen.
-1. Auf console.anthropic.com anmelden, unter **Billing** etwas Guthaben aufladen (5 $ reichen lange), unter **API Keys** einen Key erstellen und kopieren.
-2. Supabase: Edge Functions > Secrets > `ANTHROPIC_API_KEY` mit dem Key anlegen.
-3. `supabase/insights.sql` im SQL Editor ausführen.
-4. Funktion neu deployen (Inhalt von `dist/edge-function-nfl.ts`).
-Eine Analyse kostet meist nur wenige Cent und wird gespeichert, damit du sie später ohne neue Kosten wieder lesen kannst.
 
 ## 8. Abnahmetest
 - [ ] Spiel öffnen: Quoten sind verdeckt
