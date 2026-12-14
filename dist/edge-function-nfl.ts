@@ -1,7 +1,6 @@
 // Edge Function "nfl": holt NFL-Daten, News und Pinnacle-Referenzquoten.
-// Secrets: ODDS_API_KEY, CRON_SECRET, ANTHROPIC_API_KEY (nur fuer die KI-Analyse). "Verify JWT" ausschalten, die Pruefung passiert hier.
+// Secrets: ODDS_API_KEY, CRON_SECRET. "Verify JWT" ausschalten, die Pruefung passiert hier.
 import { createClient } from "npm:@supabase/supabase-js@2";
-import Anthropic from "npm:@anthropic-ai/sdk@1.20.0";
 
 // Reine Datenumwandlung ohne Netzwerk (testbar).
 export const TEAMS: Record<string, [string, number]> = { // Kuerzel: [Name bei The Odds API, ESPN-ID]
@@ -174,167 +173,10 @@ export function espnFinals(body: { events?: EspnEvent[] }, games: GameRef[], at:
     const same = games.find((g) => g.home_team === h && g.away_team === a && near(g));
     const swapped = same ? undefined : games.find((g) => g.home_team === a && g.away_team === h && near(g));
     const g = same ?? swapped;
-    if (!g) continue;
+    if (!g || out.some((o) => o.game_id === g.game_id)) continue;
     out.push({ game_id: g.game_id, espn_home_score: same ? hs : as, espn_away_score: same ? as : hs, espn_final_at: at });
   }
   return out;
-}
-
-// KI-Analyse der eigenen Wetten (Seite Auswertung). Secret: ANTHROPIC_API_KEY.
-// Die reinen Berechnungen (Zeitraeume, Kategorien, Kennzahlen) sind ohne Netzwerk testbar.
-
-export const INSIGHT_MODEL = "claude-opus-5-5";
-
-export type Bet = {
-  market: string; side: string; line: number | null; price: number; stake: number;
-  result: "win" | "loss" | "push" | null; profit: number | null; placed_at: string; reason?: string | null; source?: string | null;
-  games: { season: number; week: number; kickoff: string; home_team: string; away_team: string; home_score?: number | null; away_score?: number | null };
-};
-export type ScopeKind = "week" | "month" | "season" | "all";
-
-const MARKET: Record<string, string> = { h2h: "Moneyline", spread: "Spread", total: "Over/Under", tt_home: "Team Total", tt_away: "Team Total" };
-const MONTH = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin", year: "numeric", month: "2-digit" });
-
-// Zeitraum einer Wette: NFL-Woche, Kalendermonat (deutsche Zeit, nach Kickoff), Season oder alles
-export function periodKey(kind: ScopeKind, b: Bet) {
-  const g = b.games;
-  if (kind === "week") return `${g.season}-W${String(g.week).padStart(2, "0")}`;
-  if (kind === "month") return MONTH.format(new Date(g.kickoff)).slice(0, 7);
-  if (kind === "season") return String(g.season);
-  return "all";
-}
-
-// Merkmale einer Wette fuer die Aufschluesselung. Neue Merkmale (z. B. spaeter Billy-Walters-Diskrepanz)
-// hier ergaenzen; Seite und KI-Analyse nutzen dieselben Namen.
-export function facts(b: Bet) {
-  const line = b.line == null ? null : Number(b.line), price = Number(b.price);
-  const two = b.market === "spread" || b.market === "h2h";
-  const role = b.market === "spread" ? (line! < 0 ? "Favorit" : line! > 0 ? "Underdog" : "Pick'em")
-    : b.market === "h2h" ? (price < 2 ? "Favorit" : price > 2 ? "Underdog" : "Pick'em") : null;
-  const team = b.market === "tt_home" ? b.games.home_team : b.market === "tt_away" ? b.games.away_team
-    : b.side === "home" ? b.games.home_team : b.side === "away" ? b.games.away_team : null;
-  return {
-    markt: MARKET[b.market] ?? b.market,
-    rolle: role,
-    ort: two ? (b.side === "home" ? "Heim" : "Auswärts") : b.market === "tt_home" ? "Heim" : b.market === "tt_away" ? "Auswärts" : null,
-    richtung: b.side === "over" ? "Over" : b.side === "under" ? "Under" : null,
-    team,
-    quote: price < 1.8 ? "< 1.80" : price < 2 ? "1.80–1.99" : price < 2.2 ? "2.00–2.19" : "≥ 2.20",
-  };
-}
-
-export function summary(bets: Bet[]) {
-  const done = bets.filter((b) => b.result);
-  const w = done.filter((b) => b.result === "win").length, l = done.filter((b) => b.result === "loss").length;
-  const staked = done.reduce((s, b) => s + Number(b.stake), 0), profit = done.reduce((s, b) => s + Number(b.profit), 0);
-  const decided = done.filter((b) => b.result !== "push");
-  return {
-    n: bets.length, open: bets.length - done.length, w, l, p: done.length - w - l, profit, staked,
-    roi: staked ? profit / staked : null,
-    units: done.reduce((s, b) => s + Number(b.profit) / Number(b.stake), 0),
-    hit: w + l ? w / (w + l) : null,
-    // Trefferquote, die bei den gespielten Quoten fuer +/-0 noetig waere
-    breakeven: decided.length ? decided.reduce((s, b) => s + 1 / Number(b.price), 0) / decided.length : null,
-  };
-}
-
-const pct = (x: number | null) => x == null ? "–" : `${(x * 100).toFixed(1)} %`;
-const eur = (x: number) => `${x >= 0 ? "+" : ""}${x.toFixed(2)} €`;
-function line(name: string, bets: Bet[]) {
-  const s = summary(bets);
-  return `${name}: ${s.n} Wetten (${s.open} offen), ${s.w}-${s.l}-${s.p}, Treffer ${pct(s.hit)} (nötig ${pct(s.breakeven)}), Gewinn ${eur(s.profit)}, Yield ${pct(s.roi)}, ${s.units.toFixed(2)} Units`;
-}
-function breakdown(bets: Bet[]) {
-  const out: string[] = [line("Gesamt", bets)];
-  const dims = ["markt", "rolle", "ort", "richtung", "quote"] as const;
-  for (const d of dims) {
-    const keys = [...new Set(bets.map((b) => facts(b)[d]).filter((x) => x != null))] as string[];
-    for (const k of keys.sort()) out.push(line(`${d}=${k}`, bets.filter((b) => facts(b)[d] === k)));
-  }
-  // Markt x Rolle/Richtung, da Lukas gezielt Spread vs. O/U vergleicht
-  for (const m of [...new Set(bets.map((b) => facts(b).markt))].sort()) {
-    const mb = bets.filter((b) => facts(b).markt === m);
-    for (const d of ["rolle", "ort", "richtung"] as const) {
-      const keys = [...new Set(mb.map((b) => facts(b)[d]).filter((x) => x != null))] as string[];
-      if (keys.length > 1) for (const k of keys.sort()) out.push(line(`${m} · ${k}`, mb.filter((b) => facts(b)[d] === k)));
-    }
-  }
-  return out.join("\n");
-}
-const cell = (x: unknown) => String(x ?? "").replace(/[;\r\n]+/g, " ").trim();
-
-export function scopeLabel(kind: ScopeKind, key: string) {
-  if (kind === "all") return "Alltime (alle Wetten)";
-  if (kind === "season") return `Season ${key}`;
-  if (kind === "month") return `Monat ${key}`;
-  return `NFL-Woche ${key.replace("-W", ", Woche ")}`;
-}
-
-// Eingabe fuer die KI: Zahlen fuer den Zeitraum und alle Zeit, dazu jede abgerechnete Wette als Zeile
-export function insightInput(all: Bet[], kind: ScopeKind, key: string) {
-  const scope = all.filter((b) => periodKey(kind, b) === key);
-  const rows = [...all].sort((a, b) => a.games.kickoff.localeCompare(b.games.kickoff)).map((b) => {
-    const f = facts(b), g = b.games;
-    return [g.kickoff.slice(0, 10), `${g.season}-W${g.week}`, `${g.away_team}@${g.home_team}`, f.markt, f.team ?? "", b.side,
-      b.line ?? "", b.price, b.stake, b.result ?? "offen", b.profit ?? "", f.rolle ?? "", f.ort ?? "",
-      g.home_score != null ? `${g.away_score}:${g.home_score}` : "", periodKey(kind, b) === key ? "ja" : "", cell(b.reason)].map(cell).join(";");
-  });
-  return `Zeitraum im Fokus: ${scopeLabel(kind, key)}
-
-## Kennzahlen im Fokus-Zeitraum
-${scope.length ? breakdown(scope) : "Keine Wetten in diesem Zeitraum."}
-
-## Kennzahlen Alltime (zum Vergleich)
-${breakdown(all)}
-
-## Alle Wetten (Semikolon-getrennt)
-datum;woche;spiel;markt;team;seite;linie;quote;einsatz;ergebnis;gewinn;rolle;ort;endstand;im_fokus;notiz
-${rows.join("\n")}`;
-}
-
-const SYSTEM = `Du bist ein nüchterner Analyst für NFL-Sportwetten und hilfst Lukas, seine eigenen Wetten auszuwerten.
-Lukas wettet bei ps3838 (Pinnacle-Linien), Mindesteinsatz 22 €, Start-Bankroll 2000 €. "Units" = Gewinn geteilt durch Einsatz je Wette.
-Linie bei Spread ist aus Sicht der gewetteten Seite (negativ = Favorit). Quoten sind dezimal.
-
-Regeln:
-- Schreib auf Deutsch, direkt und konkret, in Markdown mit kurzen Abschnitten. Höchstens etwa 500 Wörter.
-- Trenne Signal von Zufall: nenne bei jeder Aussage die Stichprobe (Anzahl Wetten). Unter etwa 50 Wetten je Gruppe ist ein Yield kaum aussagekräftig; sag das klar, statt Muster zu überinterpretieren.
-- Vergleiche die Trefferquote immer mit der nötigen Trefferquote bei den gespielten Quoten.
-- Erfinde keine Daten. Nutze nur, was in den Wetten steht. Wenn etwas fehlt (z. B. Closing Line, eigene faire Linie), sag, dass es fehlt, und wie Lukas es tracken könnte.
-- Gib umsetzbare Vorschläge (z. B. Märkte reduzieren, Einsatzgröße, Linienwahl um Key Numbers 3/7 im Spread, Disziplin), keine allgemeinen Floskeln.
-- Kein Druck zu mehr Einsätzen. Weise auf Bankroll-Management hin, wenn die Einsätze im Verhältnis zur Bankroll riskant sind.
-
-Aufbau:
-### Kurzfazit
-### Was funktioniert
-### Was nicht funktioniert
-### Konkrete Vorschläge
-### Was du zusätzlich tracken solltest`;
-
-export async function analyze(input: string, apiKey: string) {
-  if (!apiKey) throw new Error("ANTHROPIC_API_KEY fehlt. Lege das Secret in Supabase an (Edge Functions > Secrets).");
-  const client = new Anthropic({ apiKey });
-  try {
-    const msg = await client.beta.messages.stream({
-      model: INSIGHT_MODEL,
-      max_tokens: 16000,
-      output_config: { effort: "medium" },
-      // bei einer Ablehnung durch Sicherheitsfilter uebernimmt automatisch ein anderes Modell
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      system: SYSTEM,
-      messages: [{ role: "user", content: input }],
-    }).finalMessage();
-    if (msg.stop_reason === "refusal") throw new Error("Die KI hat die Analyse abgelehnt. Bitte später nochmal versuchen.");
-    const text = msg.content.map((c) => c.type === "text" ? c.text : "").join("").trim();
-    if (!text) throw new Error("Die KI hat keine Antwort geliefert.");
-    return { text, model: msg.model };
-  } catch (e) {
-    if (e instanceof Anthropic.AuthenticationError) throw new Error("ANTHROPIC_API_KEY ist ungültig. Prüfe das Secret in Supabase.");
-    if (e instanceof Anthropic.RateLimitError) throw new Error("Zu viele KI-Anfragen. Bitte in einer Minute nochmal.");
-    if (e instanceof Anthropic.APIError) throw new Error(`KI-Fehler ${e.status ?? ""}: ${e.message}`.slice(0, 300));
-    throw e;
-  }
 }
 
 
@@ -390,18 +232,25 @@ async function syncFinals() {
   const games = await check(db.from("games").select("game_id,home_team,away_team,kickoff").is("espn_final_at", null)
     .lt("kickoff", new Date(now - 2 * 3600e3).toISOString()).gt("kickoff", new Date(now - 3 * 864e5).toISOString()));
   if (!games?.length) return 0;
+  // ESPN zaehlt Tage nach US-Ostkuestenzeit: je Spiel den Tag davor und den Tag selbst abfragen (einzeln, kein Bereich)
   const ymd = (t: number) => new Date(t).toISOString().slice(0, 10).replaceAll("-", "");
-  const times = games.map((g) => Date.parse(g.kickoff));
-  // ESPN zaehlt Tage nach US-Ostkuestenzeit: einen Tag frueher anfangen
-  const r = await fetch(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=${ymd(Math.min(...times) - 864e5)}-${ymd(Math.max(...times))}&limit=100`);
-  if (!r.ok) throw new Error(`ESPN ${r.status}`);
-  const rows = espnFinals(await r.json(), games, new Date().toISOString());
+  const days = [...new Set(games.flatMap((g) => [ymd(Date.parse(g.kickoff) - 864e5), ymd(Date.parse(g.kickoff))]))];
+  const events: unknown[] = [];
+  for (const d of days) {
+    const r = await fetch(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=${d}`, { headers: { "User-Agent": "Mozilla/5.0" } });
+    if (!r.ok) throw new Error(`ESPN ${r.status} fuer ${d}`);
+    events.push(...((await r.json())?.events ?? []));
+  }
+  const rows = espnFinals({ events } as never, games, new Date().toISOString());
   for (const { game_id, ...x } of rows) await check(db.from("games").update(x).eq("game_id", game_id));
   return rows.length;
 }
 // Fehler bei ESPN blockieren die Abrechnung nicht (dann wie bisher ueber nflverse nach 5 Std.)
 async function finalsSafe() {
-  try { return { finals: await syncFinals() }; } catch (e) { return { finals: 0, espn_error: (e as Error).message }; }
+  try { return { finals: await syncFinals() }; } catch (e) {
+    console.error("ESPN-Endstaende:", (e as Error).message);
+    return { finals: 0, espn_error: (e as Error).message };
+  }
 }
 
 async function oddsApi(path: string, params: Record<string, string>) {
@@ -473,52 +322,35 @@ async function cron() {
   const now = new Date();
   const log: Record<string, unknown> = {};
   // einmal pro Stunde: Spiele, Ergebnisse, Injuries
-  if (now.getUTCMinutes() < 5) log.sync = await syncNfl(false);
+  // nflverse aktualisiert alle 5 Minuten: solange ein Spiel kuerzlich angepfiffen wurde und noch keinen
+  // Endstand hat, jedes Mal abgleichen, sonst stuendlich
+  const { count: waiting } = await db.from("games").select("*", { count: "exact", head: true }).is("home_score", null)
+    .lt("kickoff", new Date(now.getTime() - 2 * 3600e3).toISOString()).gt("kickoff", new Date(now.getTime() - 12 * 3600e3).toISOString());
+  if (now.getUTCMinutes() < 5 || (waiting ?? 0) > 0) log.sync = await syncNfl(false);
   Object.assign(log, await finalsSafe());
   log.settled = await check(db.rpc("settle_bets"));
   return log;
 }
 
-// Liefert die User-ID, wenn der Aufrufer angemeldet und freigeschaltet ist
 async function authorized(req: Request) {
   const token = (req.headers.get("authorization") ?? "").replace(/^Bearer /i, "");
   const { data } = await db.auth.getUser(token);
-  if (!data.user) return null;
+  if (!data.user) return false;
   const row = await check(db.from("app_users").select("user_id").eq("user_id", data.user.id).maybeSingle());
-  return row ? data.user.id : null;
-}
-
-// KI-Analyse fuer einen Zeitraum: liest alle Wetten des Users, fragt Claude, speichert die Antwort
-async function insights(userId: string, kind: ScopeKind, key: string) {
-  if (!["week", "month", "season", "all"].includes(kind) || typeof key !== "string" || key.length > 20) throw new Error("Ungültiger Zeitraum");
-  const bets: Bet[] = [];
-  for (let i = 0; ; i += 1000) {
-    const page = (await check(db.from("bets").select("market,side,line,price,stake,result,profit,placed_at,reason,source,games(season,week,kickoff,home_team,away_team,home_score,away_score)")
-      .eq("user_id", userId).order("id").range(i, i + 999))) ?? [];
-    bets.push(...(page as unknown as Bet[]));
-    if (page.length < 1000) break;
-  }
-  if (!bets.some((b) => b.result)) throw new Error("Noch keine abgerechneten Wetten zum Auswerten.");
-  const { text, model } = await analyze(insightInput(bets, kind, key), env("ANTHROPIC_API_KEY"));
-  const row = await check(db.from("ai_insights").insert({ user_id: userId, scope_kind: kind, scope_key: key, model: model ?? INSIGHT_MODEL,
-    content: text, bets_count: bets.length } as never).select("*").single());
-  return row;
+  return !!row;
 }
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   const json = (b: unknown, status = 200) => Response.json(b, { status, headers: CORS });
   try {
-    const body = await req.json();
-    const { action, game_id, full } = body;
+    const { action, game_id, full } = await req.json();
     const secret = env("CRON_SECRET");
     if (action === "cron") {
       if (!secret || req.headers.get("x-cron-secret") !== secret) return json({ error: "Kein Zugriff" }, 401);
       return json(await cron());
     }
-    const userId = await authorized(req);
-    if (!userId) return json({ error: "Kein Zugriff" }, 401);
-    if (action === "insights") return json(await insights(userId, body.kind, body.key));
+    if (!await authorized(req)) return json({ error: "Kein Zugriff" }, 401);
     if (action === "sync") {
       const r = await syncNfl(!!full);
       const f = await finalsSafe();

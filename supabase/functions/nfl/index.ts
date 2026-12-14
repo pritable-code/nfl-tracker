@@ -1,7 +1,6 @@
 // Edge Function "nfl": holt NFL-Daten, News und Pinnacle-Referenzquoten.
-// Secrets: ODDS_API_KEY, CRON_SECRET, ANTHROPIC_API_KEY (nur fuer die KI-Analyse). "Verify JWT" ausschalten, die Pruefung passiert hier.
+// Secrets: ODDS_API_KEY, CRON_SECRET. "Verify JWT" ausschalten, die Pruefung passiert hier.
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { analyze, type Bet, INSIGHT_MODEL, insightInput, type ScopeKind } from "./insights.ts";
 import { altRows, espnFinals, gameRows, injuryRows, matchGame, newsRows, oddsRows, type OddsEvent, parseCsv, TEAMS } from "./logic.ts";
 
 const env = (k: string) => Deno.env.get(k) ?? "";
@@ -56,18 +55,25 @@ async function syncFinals() {
   const games = await check(db.from("games").select("game_id,home_team,away_team,kickoff").is("espn_final_at", null)
     .lt("kickoff", new Date(now - 2 * 3600e3).toISOString()).gt("kickoff", new Date(now - 3 * 864e5).toISOString()));
   if (!games?.length) return 0;
+  // ESPN zaehlt Tage nach US-Ostkuestenzeit: je Spiel den Tag davor und den Tag selbst abfragen (einzeln, kein Bereich)
   const ymd = (t: number) => new Date(t).toISOString().slice(0, 10).replaceAll("-", "");
-  const times = games.map((g) => Date.parse(g.kickoff));
-  // ESPN zaehlt Tage nach US-Ostkuestenzeit: einen Tag frueher anfangen
-  const r = await fetch(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=${ymd(Math.min(...times) - 864e5)}-${ymd(Math.max(...times))}&limit=100`);
-  if (!r.ok) throw new Error(`ESPN ${r.status}`);
-  const rows = espnFinals(await r.json(), games, new Date().toISOString());
+  const days = [...new Set(games.flatMap((g) => [ymd(Date.parse(g.kickoff) - 864e5), ymd(Date.parse(g.kickoff))]))];
+  const events: unknown[] = [];
+  for (const d of days) {
+    const r = await fetch(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=${d}`, { headers: { "User-Agent": "Mozilla/5.0" } });
+    if (!r.ok) throw new Error(`ESPN ${r.status} fuer ${d}`);
+    events.push(...((await r.json())?.events ?? []));
+  }
+  const rows = espnFinals({ events } as never, games, new Date().toISOString());
   for (const { game_id, ...x } of rows) await check(db.from("games").update(x).eq("game_id", game_id));
   return rows.length;
 }
 // Fehler bei ESPN blockieren die Abrechnung nicht (dann wie bisher ueber nflverse nach 5 Std.)
 async function finalsSafe() {
-  try { return { finals: await syncFinals() }; } catch (e) { return { finals: 0, espn_error: (e as Error).message }; }
+  try { return { finals: await syncFinals() }; } catch (e) {
+    console.error("ESPN-Endstaende:", (e as Error).message);
+    return { finals: 0, espn_error: (e as Error).message };
+  }
 }
 
 async function oddsApi(path: string, params: Record<string, string>) {
@@ -139,52 +145,35 @@ async function cron() {
   const now = new Date();
   const log: Record<string, unknown> = {};
   // einmal pro Stunde: Spiele, Ergebnisse, Injuries
-  if (now.getUTCMinutes() < 5) log.sync = await syncNfl(false);
+  // nflverse aktualisiert alle 5 Minuten: solange ein Spiel kuerzlich angepfiffen wurde und noch keinen
+  // Endstand hat, jedes Mal abgleichen, sonst stuendlich
+  const { count: waiting } = await db.from("games").select("*", { count: "exact", head: true }).is("home_score", null)
+    .lt("kickoff", new Date(now.getTime() - 2 * 3600e3).toISOString()).gt("kickoff", new Date(now.getTime() - 12 * 3600e3).toISOString());
+  if (now.getUTCMinutes() < 5 || (waiting ?? 0) > 0) log.sync = await syncNfl(false);
   Object.assign(log, await finalsSafe());
   log.settled = await check(db.rpc("settle_bets"));
   return log;
 }
 
-// Liefert die User-ID, wenn der Aufrufer angemeldet und freigeschaltet ist
 async function authorized(req: Request) {
   const token = (req.headers.get("authorization") ?? "").replace(/^Bearer /i, "");
   const { data } = await db.auth.getUser(token);
-  if (!data.user) return null;
+  if (!data.user) return false;
   const row = await check(db.from("app_users").select("user_id").eq("user_id", data.user.id).maybeSingle());
-  return row ? data.user.id : null;
-}
-
-// KI-Analyse fuer einen Zeitraum: liest alle Wetten des Users, fragt Claude, speichert die Antwort
-async function insights(userId: string, kind: ScopeKind, key: string) {
-  if (!["week", "month", "season", "all"].includes(kind) || typeof key !== "string" || key.length > 20) throw new Error("Ungültiger Zeitraum");
-  const bets: Bet[] = [];
-  for (let i = 0; ; i += 1000) {
-    const page = (await check(db.from("bets").select("market,side,line,price,stake,result,profit,placed_at,reason,source,games(season,week,kickoff,home_team,away_team,home_score,away_score)")
-      .eq("user_id", userId).order("id").range(i, i + 999))) ?? [];
-    bets.push(...(page as unknown as Bet[]));
-    if (page.length < 1000) break;
-  }
-  if (!bets.some((b) => b.result)) throw new Error("Noch keine abgerechneten Wetten zum Auswerten.");
-  const { text, model } = await analyze(insightInput(bets, kind, key), env("ANTHROPIC_API_KEY"));
-  const row = await check(db.from("ai_insights").insert({ user_id: userId, scope_kind: kind, scope_key: key, model: model ?? INSIGHT_MODEL,
-    content: text, bets_count: bets.length } as never).select("*").single());
-  return row;
+  return !!row;
 }
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   const json = (b: unknown, status = 200) => Response.json(b, { status, headers: CORS });
   try {
-    const body = await req.json();
-    const { action, game_id, full } = body;
+    const { action, game_id, full } = await req.json();
     const secret = env("CRON_SECRET");
     if (action === "cron") {
       if (!secret || req.headers.get("x-cron-secret") !== secret) return json({ error: "Kein Zugriff" }, 401);
       return json(await cron());
     }
-    const userId = await authorized(req);
-    if (!userId) return json({ error: "Kein Zugriff" }, 401);
-    if (action === "insights") return json(await insights(userId, body.kind, body.key));
+    if (!await authorized(req)) return json({ error: "Kein Zugriff" }, 401);
     if (action === "sync") {
       const r = await syncNfl(!!full);
       const f = await finalsSafe();
