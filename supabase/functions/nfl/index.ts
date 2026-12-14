@@ -159,7 +159,7 @@ async function insights(userId: string, kind: ScopeKind, key: string) {
   if (!["week", "month", "season", "all"].includes(kind) || typeof key !== "string" || key.length > 20) throw new Error("Ungültiger Zeitraum");
   const bets: Bet[] = [];
   for (let i = 0; ; i += 1000) {
-    const page = (await check(db.from("bets").select("*,games(season,week,kickoff,home_team,away_team,home_score,away_score)")
+    const page = (await check(db.from("bets").select("market,side,line,price,stake,result,profit,placed_at,reason,source,games(season,week,kickoff,home_team,away_team,home_score,away_score)")
       .eq("user_id", userId).order("id").range(i, i + 999))) ?? [];
     bets.push(...(page as unknown as Bet[]));
     if (page.length < 1000) break;

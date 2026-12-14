@@ -94,4 +94,3 @@ Getestet: Datenbank (Zugriffsschutz, Abrechnung, ps3838-Import) gegen lokales Po
 - Empfehlung: 50 % + Vorteil − Break-even der Quote (1 / Quote). Ab 3 Prozentpunkten 1 Unit, ab 6 2 Units, ab 9 3 Units (Maximum). 1 Unit = 22 € (Setup, „Walters-Unit“).
 - Auswertung: Trefferquote, Gewinn und Yield nach Empfehlung und nach Punkte-Unterschied, egal wie viel du wirklich gesetzt hast, plus „Walters-Gewinn“ mit dem empfohlenen Einsatz.
 - Für eigene Analysen: View `bets_walters` (eine Zeile pro Spread-Wette mit fairer Linie: points, edge, units, walters_stake, walters_profit).
-- Die KI-Analyse bekommt deine faire Linie mit und wertet nach Punkte-Unterschied aus (dafür die Funktion dynamic-worker neu deployen, nach `walters.sql`).

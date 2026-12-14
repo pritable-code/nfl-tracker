@@ -7,7 +7,6 @@ export const INSIGHT_MODEL = "claude-opus-5-5";
 export type Bet = {
   market: string; side: string; line: number | null; price: number; stake: number;
   result: "win" | "loss" | "push" | null; profit: number | null; placed_at: string; reason?: string | null; source?: string | null;
-  fair_line?: number | null; // eigene faire Linie (Billy-Walters-Indikator, nur Spread)
   games: { season: number; week: number; kickoff: string; home_team: string; away_team: string; home_score?: number | null; away_score?: number | null };
 };
 export type ScopeKind = "week" | "month" | "season" | "all";
@@ -40,15 +39,7 @@ export function facts(b: Bet) {
     richtung: b.side === "over" ? "Over" : b.side === "under" ? "Under" : null,
     team,
     quote: price < 1.8 ? "< 1.80" : price < 2 ? "1.80–1.99" : price < 2.2 ? "2.00–2.19" : "≥ 2.20",
-    walters: waltersBucket(b),
   };
-}
-
-// Billy-Walters-Indikator: Punkte zwischen Buchmacher-Linie und eigener fairer Linie (gleiche Seite), gruppiert wie auf der Seite
-export function waltersBucket(b: Bet) {
-  if (b.market !== "spread" || b.fair_line == null || b.line == null) return null;
-  const p = Number(b.line) - Number(b.fair_line);
-  return p < 0 ? "schlechter als faire Linie" : p === 0 ? "0 Pkt" : p <= 1 ? "0.5–1 Pkt" : p <= 2.5 ? "1.5–2.5 Pkt" : p <= 4.5 ? "3–4.5 Pkt" : "≥ 5 Pkt";
 }
 
 export function summary(bets: Bet[]) {
@@ -74,7 +65,7 @@ function line(name: string, bets: Bet[]) {
 }
 function breakdown(bets: Bet[]) {
   const out: string[] = [line("Gesamt", bets)];
-  const dims = ["markt", "rolle", "ort", "richtung", "quote", "walters"] as const;
+  const dims = ["markt", "rolle", "ort", "richtung", "quote"] as const;
   for (const d of dims) {
     const keys = [...new Set(bets.map((b) => facts(b)[d]).filter((x) => x != null))] as string[];
     for (const k of keys.sort()) out.push(line(`${d}=${k}`, bets.filter((b) => facts(b)[d] === k)));
@@ -104,7 +95,7 @@ export function insightInput(all: Bet[], kind: ScopeKind, key: string) {
   const rows = [...all].sort((a, b) => a.games.kickoff.localeCompare(b.games.kickoff)).map((b) => {
     const f = facts(b), g = b.games;
     return [g.kickoff.slice(0, 10), `${g.season}-W${g.week}`, `${g.away_team}@${g.home_team}`, f.markt, f.team ?? "", b.side,
-      b.line ?? "", b.market === "spread" ? b.fair_line ?? "" : "", b.price, b.stake, b.result ?? "offen", b.profit ?? "", f.rolle ?? "", f.ort ?? "",
+      b.line ?? "", b.price, b.stake, b.result ?? "offen", b.profit ?? "", f.rolle ?? "", f.ort ?? "",
       g.home_score != null ? `${g.away_score}:${g.home_score}` : "", periodKey(kind, b) === key ? "ja" : "", cell(b.reason)].map(cell).join(";");
   });
   return `Zeitraum im Fokus: ${scopeLabel(kind, key)}
@@ -116,14 +107,13 @@ ${scope.length ? breakdown(scope) : "Keine Wetten in diesem Zeitraum."}
 ${breakdown(all)}
 
 ## Alle Wetten (Semikolon-getrennt)
-datum;woche;spiel;markt;team;seite;linie;faire_linie;quote;einsatz;ergebnis;gewinn;rolle;ort;endstand;im_fokus;notiz
+datum;woche;spiel;markt;team;seite;linie;quote;einsatz;ergebnis;gewinn;rolle;ort;endstand;im_fokus;notiz
 ${rows.join("\n")}`;
 }
 
 const SYSTEM = `Du bist ein nüchterner Analyst für NFL-Sportwetten und hilfst Lukas, seine eigenen Wetten auszuwerten.
 Lukas wettet bei ps3838 (Pinnacle-Linien), Mindesteinsatz 22 €, Start-Bankroll 2000 €. "Units" = Gewinn geteilt durch Einsatz je Wette.
 Linie bei Spread ist aus Sicht der gewetteten Seite (negativ = Favorit). Quoten sind dezimal.
-faire_linie = Lukas' eigene Linie für die gewettete Seite (Billy-Walters-Indikator, nur Spread, optional). linie − faire_linie = sein Vorteil in Punkten (z. B. linie −3, faire_linie −9 = 6 Punkte); "walters=..." gruppiert danach. Prüfe, ob größere Differenzen wirklich öfter treffen, und achte auf Key Numbers 3 und 7.
 
 Regeln:
 - Schreib auf Deutsch, direkt und konkret, in Markdown mit kurzen Abschnitten. Höchstens etwa 500 Wörter.
