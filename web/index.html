@@ -487,12 +487,13 @@ const MIN_STAKE=22;
 // Erfasste Wette korrigieren: Einsatz, Quote, Linie, Notiz. Abgerechnete Wetten werden neu abgerechnet.
 function editBet(b){
   if(!b)return;
-  const d=document.createElement('dialog'),h2h=b.market==='h2h',ps=b.source==='ps3838';
+  const d=document.createElement('dialog'),h2h=b.market==='h2h',ps=b.source==='ps3838',wal=b.market==='spread'&&walOK();
   const fmt=v=>v==null?'':String(v).replace('.',',');
   d.innerHTML=`<form class="card" method="dialog" novalidate><div class="card-h"><div><h2>Wette bearbeiten</h2><p class="mut sm">${esc(b.games.away_team)} @ ${esc(b.games.home_team)} · ${esc(betLabel(b))}</p></div></div>
     <div class="two"><label class="fld"><span>Einsatz <i>€</i></span><input id="ebSt" inputmode="decimal"></label>
       <label class="fld"><span>Quote <i>dezimal</i></span><input id="ebP" inputmode="decimal"></label></div>
     ${h2h?'':`<label class="fld"><span>${b.market==='spread'?'Linie für '+esc(sideName(b.side,b.games)):'Linie'}</span><input id="ebL" inputmode="decimal"></label>`}
+    ${wal?`<label class="fld"><span>Deine faire Linie für ${esc(sideName(b.side,b.games))} <i>optional, Walters-Indikator</i></span><input id="ebF" inputmode="decimal" placeholder="z. B. −9"></label>`:''}
     ${ps?'':'<label class="fld"><span>Notiz <i>optional</i></span><textarea id="ebR" rows="2"></textarea></label>'}
     <small class="err" id="ebErr" hidden></small>
     ${b.result?'<p class="mut sm">Die Wette ist schon abgerechnet und wird mit den neuen Werten neu abgerechnet.</p>':''}
@@ -501,19 +502,51 @@ function editBet(b){
   const $d=x=>d.querySelector(x),err=$d('#ebErr');
   $d('#ebSt').value=fmt(b.stake);$d('#ebP').value=fmt(b.price);
   if(!h2h)$d('#ebL').value=fmt(b.line);
+  if(wal)$d('#ebF').value=fmt(b.fair_line);
   if(!ps)$d('#ebR').value=b.reason||'';
   $d('#ebNo').onclick=()=>d.close();
   d.onclose=()=>d.remove();
   d.querySelector('form').onsubmit=e=>{e.preventDefault();
     const stake=parseNum($d('#ebSt').value),price=parseNum($d('#ebP').value),line=h2h?null:parseNum($d('#ebL').value);
+    const fairTxt=wal?$d('#ebF').value.trim():'',fair=fairTxt?parseNum(fairTxt):null;
     const msg=stake==null||stake<=0?'Einsatz muss größer als 0 sein':price==null||price<=1?'Quote muss größer als 1 sein (Dezimalquote, z. B. 1,91)'
-      :!h2h&&line==null?'Linie fehlt':!h2h&&line*2!==Math.floor(line*2)?'Nur ganze oder halbe Punkte, z. B. 3 oder 3,5':'';
+      :!h2h&&line==null?'Linie fehlt':!h2h&&line*2!==Math.floor(line*2)?'Nur ganze oder halbe Punkte, z. B. 3 oder 3,5'
+      :fairTxt&&(fair==null||fair*2!==Math.floor(fair*2)||Math.abs(fair)>40)?'Faire Linie: ganze oder halbe Punkte, z. B. −9 oder −8,5':'';
     if(msg){err.textContent=msg;err.hidden=false;return}
     run($d('#ebOk'),async()=>{
       await q(sb.rpc('update_bet',{p_id:b.id,p_stake:stake,p_price:price,p_line:line,p_reason:ps?b.reason:$d('#ebR').value.trim()||null}));
+      if(wal&&fair!==(b.fair_line==null?null:Number(b.fair_line)))await q(sb.rpc('set_fair_line',{p_id:b.id,p_fair:fair}));
       d.close();toast('✓ Wette gespeichert');await render()})};
   d.showModal();$d('#ebSt').focus();$d('#ebSt').select();
 }
+// ---- Billy-Walters-Indikator (supabase/walters.sql rechnet identisch) ----
+// Deine faire Linie gegen die Linie des Buchmachers, beide aus Sicht der gewetteten Seite. Jeder halbe Punkt dazwischen
+// zählt die halbe Häufigkeit der Endstand-Differenz, die er berührt (seit 2015). Daraus Vorteil und 0–3 Units.
+let MARGINS=null;
+async function loadMargins(){
+  if(MARGINS)return MARGINS;
+  const {data,error}=await sb.from('walters_margins').select('margin,share');
+  if(error)return {};
+  return MARGINS=Object.fromEntries(data.map(r=>[r.margin,Number(r.share)]));
+}
+const walOK=()=>!!MARGINS&&Object.keys(MARGINS).length>0;
+const W_STEPS=[[.09,3],[.06,2],[.03,1]];
+function wEdge(line,fair){
+  if(line==null||fair==null||!walOK())return null;
+  let x=Math.min(line,fair),s=0;const hi=Math.max(line,fair);
+  while(x<hi-1e-9){s+=(MARGINS[Math.abs(x===Math.floor(x)?x:x+.5)]||0)/2;x+=.5}
+  return Math.sign(line-fair)*s;
+}
+const wUnits=(edge,price)=>edge==null||!price?null:(W_STEPS.find(([t])=>.5+edge-1/price>=t-1e-9)||[0,0])[1];
+const wUnit=()=>Number(settings.walters_unit??MIN_STAKE);
+function walters(b){
+  if(b.market!=='spread'||b.fair_line==null||b.line==null)return null;
+  const line=Number(b.line),fair=Number(b.fair_line),edge=wEdge(line,fair);
+  return {fair,points:line-fair,edge,units:wUnits(edge,Number(b.price))};
+}
+const spLine=v=>(v>0?'+':'')+num(v,1);
+const wText=w=>`${w.points>0?num(w.points,1)+' Pkt besser':w.points<0?num(-w.points,1)+' Pkt schlechter':'gleiche Linie'} als deine ${spLine(w.fair)}`
+  +(w.edge==null?'':` · Vorteil ${pct(w.edge)} · ${w.units} ${w.units===1?'Unit':'Units'}`);
 const RESULT={win:['win','✓ Gewonnen'],loss:['loss','✕ Verloren'],push:['','= Push']};
 const SVG=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const ICON={
@@ -620,13 +653,13 @@ function statusPill(b){
   return new Date(b.games.kickoff)<=new Date()?'<span class="pill warn">◷ Läuft</span>':'<span class="pill open">● Offen</span>';
 }
 function betRow(b){
-  const g=b.games,open=!b.result,canDel=new Date(g.kickoff)>new Date();
+  const g=b.games,open=!b.result,canDel=new Date(g.kickoff)>new Date(),w=walters(b);
   const amount=open?`<span class="amt">${seur((Number(b.price)-1)*Number(b.stake))}<small>bei Treffer</small></span>`
     :`<span class="amt ${cls(Number(b.profit))}">${seur(Number(b.profit))}</span>`;
   return `<article class="bet">
     <div><div class="bet-match"><b>${esc(g.away_team)} @ ${esc(g.home_team)}</b> · W${g.week}${played(g)?` · Endstand ${g.away_score}:${g.home_score}`:` · ${when(g.kickoff)}`}</div>
       <div class="bet-pick">${esc(betLabel(b))} <span class="odds">@ ${num(b.price,3)}</span></div>
-      <div class="bet-meta">Einsatz ${eur(b.stake)}</div></div>
+      <div class="bet-meta">Einsatz ${eur(b.stake)}</div>${w?`<div class="bet-meta">Walters: ${esc(wText(w))}</div>`:''}</div>
     <div class="bet-r">${statusPill(b)}${amount}</div>
     ${b.reason?`<p class="bet-note">${esc(b.reason)}</p>`:''}
     <div class="bet-foot"><span>Erfasst ${when(b.placed_at)} · ${esc(b.source)}</span>
@@ -637,10 +670,10 @@ function betRow(b){
 async function viewBets(id){
   if(state.arg)state.mode='manual';
   const soon=new Date(Date.now()+21*864e5).toISOString();
-  const [bets,upcoming]=await Promise.all([loadBets(),all(()=>sb.from('games').select('*').gt('kickoff',new Date().toISOString()).lt('kickoff',soon).order('kickoff').order('game_id'))]);
+  const [bets,upcoming]=await Promise.all([loadBets(),all(()=>sb.from('games').select('*').gt('kickoff',new Date().toISOString()).lt('kickoff',soon).order('kickoff').order('game_id')),loadMargins()]);
   if(id!==rid)return;
   const s=summary(bets),openL=bets.filter(b=>!b.result);
-  const nb=state.nb||(state.nb={game:'',market:'spread',side:'away',line:'',price:'',stake:String(Math.max(MIN_STAKE,Number(settings.stake))).replace('.',','),note:''});
+  const nb=state.nb||(state.nb={game:'',market:'spread',side:'away',line:'',price:'',stake:String(Math.max(MIN_STAKE,Number(settings.stake))).replace('.',','),note:'',fair:''});
   if(state.arg&&upcoming.some(g=>g.game_id===state.arg))nb.game=state.arg;
   if(!upcoming.some(g=>g.game_id===nb.game))nb.game=upcoming[0]?.game_id||'';
 
@@ -656,6 +689,8 @@ async function viewBets(id){
       <div class="fld" id="nblw"><label class="lbl" for="nbl" id="nbll">Linie</label>
         <div class="step"><button type="button" data-step="-0.5" aria-label="Linie minus 0,5">−</button><input id="nbl" inputmode="decimal" enterkeyhint="next"><button type="button" data-step="0.5" aria-label="Linie plus 0,5">+</button><button type="button" id="nbflip" aria-label="Vorzeichen wechseln">±</button></div>
         <small class="hint" id="nblh"></small><small class="err" id="nble" hidden></small></div>
+      <div class="fld" id="nbfw"><label class="lbl" for="nbf" id="nbfl">Deine faire Linie</label><input id="nbf" inputmode="decimal" enterkeyhint="next">
+        <small class="hint" id="nbfh"></small><small class="err" id="nbfe" hidden></small></div>
       <div class="two"><label class="fld"><span>Quote <i>dezimal</i></span><input id="nbp" inputmode="decimal" placeholder="z. B. 1,91" enterkeyhint="next"><small class="err" id="nbpe" hidden></small></label>
         <label class="fld"><span>Einsatz <i>€</i></span><input id="nbst" inputmode="decimal" enterkeyhint="next"><small class="err" id="nbste" hidden></small></label></div>
       <label class="fld"><span>Notiz <i>optional</i></span><textarea id="nbr" rows="2" placeholder="Warum ist das eine gute Wette?"></textarea></label>
@@ -701,7 +736,7 @@ async function viewBets(id){
   drawList();
   $('#bankEdit').onclick=()=>editBankroll(s.profit,stakeOf(openL));
   if($('#exp'))$('#exp').onclick=()=>{
-    const rows=list.map(b=>({placed_at:b.placed_at,season:b.games.season,week:b.games.week,away:b.games.away_team,home:b.games.home_team,market:b.market,side:b.side,line:b.line,price:b.price,stake:b.stake,result:b.result,profit:b.profit,source:b.source,reason:b.reason}));
+    const rows=list.map(b=>({placed_at:b.placed_at,season:b.games.season,week:b.games.week,away:b.games.away_team,home:b.games.home_team,market:b.market,side:b.side,line:b.line,fair_line:b.fair_line??null,price:b.price,stake:b.stake,result:b.result,profit:b.profit,source:b.source,reason:b.reason}));
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+csv(rows)],{type:'text/csv'}));a.download='nfl-bets.csv';a.click()};
   $('#refresh').onclick=e=>refresh(e.currentTarget);
   $('#mode').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.v===state.mode)return;state.mode=b.dataset.v;state.imp=null;render()};
@@ -813,7 +848,7 @@ function showImport(bets){
 }
 
 function betForm(upcoming,nb){
-  const touched=new Set(),cache={},form=$('#nb');
+  const touched=new Set(),cache={},form=$('#nb');let lastPrev=null;
   const loadOdds=async(gid,fetch)=>{
     let r=null;if(fetch)r=await fn({action:'odds',game_id:gid});
     const rows=await q(sb.from('odds').select('*').eq('game_id',gid).gte('fetched_at',new Date(Date.now()-864e5).toISOString()).order('fetched_at',{ascending:false}).limit(150));
@@ -843,12 +878,18 @@ function betForm(upcoming,nb){
       else if(line*2!==Math.floor(line*2))e.line='Nur ganze oder halbe Punkte, z. B. 3 oder 3,5';
       else if(nb.market!=='spread'&&line<=0)e.line='Die Punktzahl muss größer als 0 sein';
     }
+    const fair=nb.market==='spread'&&walOK()?parseNum(nb.fair):null;
+    if(nb.market==='spread'&&walOK()&&nb.fair.trim()){
+      if(fair==null)e.fair='Bitte eine Zahl eingeben, z. B. −9';
+      else if(fair*2!==Math.floor(fair*2))e.fair='Nur ganze oder halbe Punkte, z. B. −9 oder −8,5';
+      else if(Math.abs(fair)>40)e.fair='Das ist unplausibel';
+    }
     if(price==null)e.price=nb.price.trim()?'Bitte eine Zahl eingeben':'Quote fehlt';
     else if(Math.abs(price)>=100)e.price='Das ist eine US-Quote. Bitte die Dezimalquote eingeben, z. B. 1,91';
     else if(price<=1)e.price='Dezimalquoten sind größer als 1, z. B. 1,91';
     if(stake==null)e.stake=nb.stake.trim()?'Bitte eine Zahl eingeben':'Einsatz fehlt';
     else if(stake<MIN_STAKE)e.stake=`Mindesteinsatz ist ${eur(MIN_STAKE)}`;
-    return {e,line,price,stake};
+    return {e,line,price,stake,fair:e.fair?null:fair};
   };
   const paint=()=>{
     if(!form.isConnected)return;
@@ -859,26 +900,40 @@ function betForm(upcoming,nb){
     $('#nbs').innerHTML=sides.map(([k,t])=>`<button type="button" data-v="${k}" class="${k===nb.side?'on':''}" aria-pressed="${k===nb.side}">${t}</button>`).join('');
     $('#nblw').hidden=m==='h2h';
     $('#nbflip').hidden=m!=='spread';
+    $('#nbfw').hidden=m!=='spread'||!walOK();
+    $('#nbfl').innerHTML=`Deine faire Linie für ${esc(sideName(nb.side,g))} <i>optional, Walters-Indikator</i>`;
+    $('#nbfh').textContent=`Bis zu welcher Linie würdest du ${sideName(nb.side,g)} noch spielen? Beispiel: Buchmacher ${sideName(nb.side,g)} −3, du siehst ${sideName(nb.side,g)} bei −9: trag −9 ein = 6 Punkte Vorteil.`;
+    $('#nbf').placeholder='z. B. −9';
     $('#nbll').textContent=m==='spread'?'Linie für '+sideName(nb.side,g):m==='total'?'Gesamtpunkte (beide Teams)':'Punkte von '+(m==='tt_home'?g.home_team:g.away_team);
     $('#nblh').textContent=m==='spread'?`Favorit mit Minus (z. B. −3,5), Außenseiter mit Plus (z. B. +3,5). ± wechselt das Vorzeichen.`:'Nur ganze oder halbe Punkte.';
     $('#nbl').placeholder=m==='spread'?'z. B. −3,5':m==='total'?'z. B. 44,5':'z. B. 21,5';
     validate();
   };
   const validate=(all)=>{
-    if(all)['line','price','stake'].forEach(k=>touched.add(k));
-    const {e,line,price,stake}=check(),g=game();
-    for(const [k,inp,er] of [['line','#nbl','#nble'],['price','#nbp','#nbpe'],['stake','#nbst','#nbste']]){
+    if(all)['line','price','stake','fair'].forEach(k=>touched.add(k));
+    const {e,line,price,stake,fair}=check(),g=game();
+    for(const [k,inp,er] of [['line','#nbl','#nble'],['price','#nbp','#nbpe'],['stake','#nbst','#nbste'],['fair','#nbf','#nbfe']]){
       const show=touched.has(k)&&e[k]&&!(k==='line'&&nb.market==='h2h');
       $(inp).classList.toggle('inv',!!show);$(er).hidden=!show;$(er).textContent=show?e[k]:'';
     }
     const ok=!Object.keys(e).length;
-    $('#nbprev').innerHTML=ok?`<div class="pk">${esc(pickText(g,nb.market,nb.side,nb.market==='h2h'?null:line))} <span class="mut">@ ${num(price,3)}</span></div>
+    const html=ok?`<div class="pk">${esc(pickText(g,nb.market,nb.side,nb.market==='h2h'?null:line))} <span class="mut">@ ${num(price,3)}</span></div>
       <div class="row2"><span>${esc(g.away_team)} @ ${esc(g.home_team)} · ${when(g.kickoff)}</span></div>
-      <div class="row2"><span>Einsatz ${eur(stake)}</span><span>Gewinn bei Treffer <b class="good">${seur((price-1)*stake)}</b></span></div>`
+      <div class="row2"><span>Einsatz ${eur(stake)}</span><span>Gewinn bei Treffer <b class="good">${seur((price-1)*stake)}</b></span></div>${wPreview(line,fair,price,stake)}`
       :`<span class="mut">Vorschau: ${nb.market==='h2h'?'Quote':'Linie und Quote'} eingeben, dann siehst du hier deine Wette und den möglichen Gewinn.</span>`;
-    return {ok,e,line,price,stake};
+    // nur neu zeichnen, wenn sich etwas geändert hat (sonst geht ein Klick auf den Einsatz-Knopf beim Verlassen eines Felds verloren)
+    if(html!==lastPrev){$('#nbprev').innerHTML=html;lastPrev=html}
+    return {ok,e,line,price,stake,fair};
   };
-  $('#nbl').value=nb.line;$('#nbp').value=nb.price;$('#nbst').value=nb.stake;$('#nbr').value=nb.note;
+  // Walters-Empfehlung unter der Vorschau, mit Knopf zum Übernehmen des Einsatzes
+  const wPreview=(line,fair,price,stake)=>{
+    if(nb.market!=='spread'||fair==null)return '';
+    const w=walters({market:'spread',line,fair_line:fair,price});if(!w||w.edge==null)return '';
+    const rec=w.units*wUnit();
+    return `<div class="row2"><span>Walters: ${esc(wText(w))}</span>${w.units&&rec!==stake?`<button type="button" class="btn ghost sm" id="nbwu" data-st="${rec}">Einsatz ${eur(rec)}</button>`:''}</div>`;
+  };
+  $('#nbprev').onclick=e=>{const b=e.target.closest('#nbwu');if(!b)return;nb.stake=String(b.dataset.st).replace('.',',');$('#nbst').value=nb.stake;touched.add('stake');validate()};
+  $('#nbl').value=nb.line;$('#nbp').value=nb.price;$('#nbst').value=nb.stake;$('#nbr').value=nb.note;$('#nbf').value=nb.fair;
   $('#nbg').onchange=e=>{nb.game=e.target.value;ensure(nb.game);paint()};
   $('#nbref').onclick=e=>{const b=e.target.closest('button');if(!b)return;
     if(b.id==='nbload')return run(b,async()=>{const r=await loadOdds(nb.game,true);paint();toast(`Quoten geladen${r.alt?`, ${r.alt} Nachbarlinien`:r.alt_error?`, Nachbarlinien nicht verfügbar (${r.alt_error})`:', keine Nachbarlinien geliefert'}. Credits übrig: ${r.remaining??'unbekannt'}`,!!r.alt_error)});
@@ -893,29 +948,31 @@ function betForm(upcoming,nb){
   $('#nbs').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.v===nb.side)return;
     const v=parseNum(nb.line);
     if(nb.market==='spread'&&v){nb.line=String(-v).replace('.',',');$('#nbl').value=nb.line}
+    const fv=parseNum(nb.fair);if(nb.market==='spread'&&fv){nb.fair=String(-fv).replace('.',',');$('#nbf').value=nb.fair}
     nb.side=b.dataset.v;paint()};
   $$('#nblw button[data-step]').forEach(b=>b.onclick=()=>{
     const v=parseNum(nb.line),base=nb.market==='total'?44.5:nb.market==='spread'?0:21.5;
     let n=v==null?base:v+Number(b.dataset.step);if(nb.market!=='spread')n=Math.max(.5,n);
     nb.line=String(n).replace('.',',');$('#nbl').value=nb.line;touched.add('line');validate()});
   $('#nbflip').onclick=()=>{const v=parseNum(nb.line);if(v==null)return;nb.line=String(-v).replace('.',',');$('#nbl').value=nb.line;validate()};
-  for(const [sel,k] of [['#nbl','line'],['#nbp','price'],['#nbst','stake'],['#nbr','note']]){
+  for(const [sel,k] of [['#nbl','line'],['#nbp','price'],['#nbst','stake'],['#nbr','note'],['#nbf','fair']]){
     $(sel).oninput=e=>{nb[k]=e.target.value;validate()};
     $(sel).onblur=()=>{if(k!=='note'){touched.add(k);validate()}};
   }
   $('#nb').onsubmit=e=>{e.preventDefault();
     const v=validate(true);
-    if(!v.ok){const first=['line','price','stake'].find(k=>v.e[k]&&!(k==='line'&&nb.market==='h2h'));if(first)$({line:'#nbl',price:'#nbp',stake:'#nbst'}[first]).focus();return}
+    if(!v.ok){const first=['line','price','stake','fair'].find(k=>v.e[k]&&!(k==='line'&&nb.market==='h2h'));if(first)$({line:'#nbl',price:'#nbp',stake:'#nbst',fair:'#nbf'}[first]).focus();return}
     run($('#nbsave'),async()=>{
-      await q(sb.rpc('place_manual_bet',{p_game:nb.game,p_market:nb.market,p_side:nb.side,p_line:nb.market==='h2h'?null:v.line,p_price:v.price,p_stake:v.stake,p_reason:nb.note.trim()||null}));
-      Object.assign(nb,{line:'',price:'',note:''});
+      const id=await q(sb.rpc('place_manual_bet',{p_game:nb.game,p_market:nb.market,p_side:nb.side,p_line:nb.market==='h2h'?null:v.line,p_price:v.price,p_stake:v.stake,p_reason:nb.note.trim()||null}));
+      if(nb.market==='spread'&&v.fair!=null)await q(sb.rpc('set_fair_line',{p_id:id,p_fair:v.fair}));
+      Object.assign(nb,{line:'',price:'',note:'',fair:''});
       toast('✓ Wette gespeichert');await render()})};
   paint();ensure(nb.game);
 }
 
 // ---- Auswertung ----
 async function viewStats(id){
-  const bets=await loadBets();
+  const [bets]=await Promise.all([loadBets(),loadMargins()]);
   if(id!==rid)return;
   if(!bets.length){app.innerHTML=`<h1>Auswertung</h1><div class="card empty"><b>Noch nichts auszuwerten</b>Sobald du Wetten erfasst hast und sie abgerechnet sind, siehst du hier Bankroll, Gewinn und Yield.<p style="margin-top:14px"><a class="btn pri" href="#bets">Erste Wette erfassen</a></p></div>`;return}
   const all_=summary(bets),openAll=bets.filter(b=>!b.result),start=Number(settings.bankroll);
@@ -949,6 +1006,7 @@ async function viewStats(id){
     <section class="card"><div class="card-h"><div><h2>Nach Markt und Seite</h2><p class="mut sm">${esc(label)}</p></div></div>
       ${table(head,groupRows(sel).map(g=>row(g.name,g.bets,['total','grp','sub'][g.level])),al)}
       <p class="mut sm" style="margin:12px 0 0">Treffer = Siege geteilt durch Siege plus Niederlagen (ohne Push). Nötig = Trefferquote, die du bei deinen Quoten für ±0 brauchst; grün, wenn du darüber liegst. Spread-Favorit = negative Linie auf deiner Seite. Bei wenigen Wetten ist das vor allem Zufall.</p></section>
+    ${waltersStats(sel,label)}
     <section class="card ai"><div class="card-h"><div><h2>Analyse mit Claude</h2><p class="mut sm">${esc(label)} · Kopiert Kennzahlen und alle Wetten als Text. Im Claude-Chat einfügen und fragen, wo du besser werden kannst.</p></div><button class="btn sm pri" id="copyClaude">Für Claude kopieren</button></div>
       <div id="copyOut"></div></section>
     <section class="card"><div class="card-h"><h2>${{week:'Nach Woche',month:'Nach Monat',season:'Nach Season',all:'Nach Season'}[kind]}</h2></div>${table(head,verlauf,al)}</section>`;
@@ -976,6 +1034,29 @@ async function viewStats(id){
     const el=$('#chart'),draw=()=>el.isConnected&&drawChart(el,pts,start);
     draw();window.onresize=draw;
   }
+}
+// Trefferquote und Gewinn nach Walters-Empfehlung und nach Punkte-Differenz (nur Spread-Wetten mit fairer Linie).
+function waltersStats(bets,label){
+  if(!walOK())return '';
+  const sp=bets.filter(b=>b.market==='spread'),list=sp.map(b=>({b,w:walters(b)})).filter(x=>x.w),missing=sp.length-list.length;
+  const intro=`<div class="card-h"><div><h2>Billy-Walters-Indikator</h2><p class="mut sm">${esc(label)} · Spread-Wetten, bei denen du deine faire Linie eingetragen hast</p></div></div>`;
+  if(!list.length)return `<section class="card">${intro}<p class="mut">Noch keine Spread-Wette mit fairer Linie. Trag sie beim Erfassen ein oder nachträglich unter Wetten &gt; Bearbeiten${missing?` (${missing} Spread-Wetten ohne faire Linie)`:''}.</p></section>`;
+  const unit=wUnit();
+  const row=(name,xs)=>{const l=xs.map(x=>x.b),s=summary(l),done=xs.filter(x=>x.b.result);
+    const hit=s.w+s.l?s.w/(s.w+s.l):null,wp=done.reduce((t,x)=>t+x.w.units*unit*Number(x.b.profit)/Number(x.b.stake),0),ws=done.reduce((t,x)=>t+x.w.units*unit,0);
+    return [name,s.n,`${s.w}-${s.l}-${s.p}`,hit==null?'–':num(hit*100,1)+' %',`<span class="${cls(s.profit)}">${seur(s.profit)}</span>`,`<span class="${cls(s.roi)}">${pct(s.roi)}</span>`,
+      ws?`<span class="${cls(wp)}">${seur(wp)}</span>`:'–',s.open]};
+  const head=['','Wetten','W-L-P','Treffer','Gewinn','Yield','Walters-Gewinn','Offen'],al='lrrrrrrr';
+  const byU=[3,2,1,0].map(u=>[u?`${u} ${u===1?'Unit':'Units'}`:'0 Units (kein Play)',list.filter(x=>x.w.units===u)]).filter(r=>r[1].length);
+  const PB=[['schlechter als deine Linie',p=>p<0],['gleiche Linie',p=>p===0],['0,5 bis 1 Pkt',p=>p>0&&p<=1],['1,5 bis 2,5 Pkt',p=>p>=1.5&&p<=2.5],['3 bis 4,5 Pkt',p=>p>=3&&p<=4.5],['5 Pkt und mehr',p=>p>=5]];
+  const byP=PB.map(([n,f])=>[n,list.filter(x=>f(x.w.points))]).filter(r=>r[1].length);
+  const keys=[1,2,3,4,5,6,7,8,10,14].map(n=>`${n}: ${num((MARGINS[n]||0)*100,1)} %`).join(' · ');
+  return `<section class="card">${intro}
+    <h3 class="sub">Nach Empfehlung</h3>${table(head,[Object.assign(row('Alle',list),{cls:'total'}),...byU.map(([n,xs])=>row(n,xs))],al)}
+    <h3 class="sub">Nach Punkten Unterschied</h3>${table(head,byP.map(([n,xs])=>row(n,xs)),al)}
+    <p class="mut sm" style="margin:12px 0 0">Treffer = Siege durch Siege plus Niederlagen. Gewinn und Yield mit deinem echten Einsatz; Walters-Gewinn = was du mit der empfohlenen Unit-Zahl (1 Unit = ${eur(unit)}) gewonnen hättest.${missing?` ${missing===1?'1 Spread-Wette':missing+' Spread-Wetten'} ohne faire Linie ${missing===1?'ist':'sind'} nicht dabei.`:''}</p>
+    <details class="sm" style="margin-top:10px"><summary>So wird gerechnet</summary><p class="mut sm">Jeder halbe Punkt zwischen der Linie des Buchmachers und deiner Linie zählt die halbe Häufigkeit des Endstand-Abstands, den er berührt. So ist −3 statt −4 viel mehr wert als −5 statt −6, weil 3 die häufigste Differenz ist. Häufigkeiten seit 2015: ${keys}.
+      Vorteil = zusätzliche Cover-Chance (Push zählt halb). Empfehlung: 50 % plus Vorteil, minus Break-even der Quote (1 / Quote): ab 3 Prozentpunkten 1 Unit, ab 6 2 Units, ab 9 3 Units (Maximum).</p></details></section>`;
 }
 function niceStep(raw){const p=10**Math.floor(Math.log10(raw)),m=raw/p;return (m<=1?1:m<=2?2:m<=5?5:10)*p}
 function drawChart(el,pts,base){
@@ -1165,6 +1246,7 @@ async function viewSetup(id){
   <section class="card"><div class="card-h"><h2>Einstellungen</h2></div><form id="s">
     <div class="two"><label class="fld"><span>Start-Bankroll <i>€</i></span><input id="bank" inputmode="decimal" value="${esc(String(settings.bankroll).replace('.',','))}"></label>
     <label class="fld"><span>Standard-Einsatz <i>mind. ${MIN_STAKE} €</i></span><input id="stake" inputmode="decimal" value="${esc(String(Math.max(MIN_STAKE,Number(settings.stake))).replace('.',','))}"></label></div>
+    ${settings.walters_unit===undefined?'':`<label class="fld"><span>Walters-Unit <i>€ pro Unit, mind. ${MIN_STAKE} €</i></span><input id="wunit" inputmode="decimal" value="${esc(String(settings.walters_unit).replace('.',','))}"></label>`}
     <button class="btn pri block">Speichern</button></form></section>
   <section class="card"><div class="card-h"><div><h2>NFL-Daten</h2><p class="mut sm">Spielplan und Verletzungen werden ohnehin stündlich automatisch aktualisiert.</p></div></div>
     <div class="two"><button class="btn" id="now">${ICON.refresh} Laufende Saison</button><button class="btn" id="full">Alles seit 1999</button></div></section>
@@ -1172,7 +1254,9 @@ async function viewSetup(id){
   $('#s').onsubmit=e=>{e.preventDefault();const bank=parseNum($('#bank').value),stake=parseNum($('#stake').value);
     if(!(bank>0))return toast('Bankroll muss größer als 0 sein',true);
     if(!(stake>=MIN_STAKE))return toast(`Mindesteinsatz ist ${eur(MIN_STAKE)}`,true);
-    run($('#s .pri'),async()=>{settings=await q(sb.from('settings').update({bankroll:bank,stake}).eq('user_id',settings.user_id).select().single());
+    const upd={bankroll:bank,stake};
+    if($('#wunit')){const u=parseNum($('#wunit').value);if(!(u>=MIN_STAKE))return toast(`Eine Walters-Unit muss mindestens ${eur(MIN_STAKE)} sein`,true);upd.walters_unit=u}
+    run($('#s .pri'),async()=>{settings=await q(sb.from('settings').update(upd).eq('user_id',settings.user_id).select().single());
       if(state.nb)state.nb.stake=String(stake).replace('.',',');toast('✓ Gespeichert')})};
   for(const [sel,full] of [['#full',true],['#now',false]])$(sel).onclick=e=>run(e.currentTarget,async()=>{toast('Lädt, das dauert etwas …');const r=await fn({action:'sync',full});toast(`${r.games} Spiele, ${r.injuries} Injury-Zeilen geladen. ${r.warnung||''}`)});
   $('#out').onclick=async()=>{await sb.auth.signOut();location.hash='';location.reload()};
