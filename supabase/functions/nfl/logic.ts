@@ -169,7 +169,7 @@ export function espnFinals(body: { events?: EspnEvent[] }, games: GameRef[], at:
     const same = games.find((g) => g.home_team === h && g.away_team === a && near(g));
     const swapped = same ? undefined : games.find((g) => g.home_team === a && g.away_team === h && near(g));
     const g = same ?? swapped;
-    if (!g) continue;
+    if (!g || out.some((o) => o.game_id === g.game_id)) continue;
     out.push({ game_id: g.game_id, espn_home_score: same ? hs : as, espn_away_score: same ? as : hs, espn_final_at: at });
   }
   return out;
