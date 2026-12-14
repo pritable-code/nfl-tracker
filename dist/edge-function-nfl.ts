@@ -173,7 +173,7 @@ export function espnFinals(body: { events?: EspnEvent[] }, games: GameRef[], at:
     const same = games.find((g) => g.home_team === h && g.away_team === a && near(g));
     const swapped = same ? undefined : games.find((g) => g.home_team === a && g.away_team === h && near(g));
     const g = same ?? swapped;
-    if (!g) continue;
+    if (!g || out.some((o) => o.game_id === g.game_id)) continue;
     out.push({ game_id: g.game_id, espn_home_score: same ? hs : as, espn_away_score: same ? as : hs, espn_final_at: at });
   }
   return out;
@@ -232,18 +232,25 @@ async function syncFinals() {
   const games = await check(db.from("games").select("game_id,home_team,away_team,kickoff").is("espn_final_at", null)
     .lt("kickoff", new Date(now - 2 * 3600e3).toISOString()).gt("kickoff", new Date(now - 3 * 864e5).toISOString()));
   if (!games?.length) return 0;
+  // ESPN zaehlt Tage nach US-Ostkuestenzeit: je Spiel den Tag davor und den Tag selbst abfragen (einzeln, kein Bereich)
   const ymd = (t: number) => new Date(t).toISOString().slice(0, 10).replaceAll("-", "");
-  const times = games.map((g) => Date.parse(g.kickoff));
-  // ESPN zaehlt Tage nach US-Ostkuestenzeit: einen Tag frueher anfangen
-  const r = await fetch(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=${ymd(Math.min(...times) - 864e5)}-${ymd(Math.max(...times))}&limit=100`);
-  if (!r.ok) throw new Error(`ESPN ${r.status}`);
-  const rows = espnFinals(await r.json(), games, new Date().toISOString());
+  const days = [...new Set(games.flatMap((g) => [ymd(Date.parse(g.kickoff) - 864e5), ymd(Date.parse(g.kickoff))]))];
+  const events: unknown[] = [];
+  for (const d of days) {
+    const r = await fetch(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=${d}`, { headers: { "User-Agent": "Mozilla/5.0" } });
+    if (!r.ok) throw new Error(`ESPN ${r.status} fuer ${d}`);
+    events.push(...((await r.json())?.events ?? []));
+  }
+  const rows = espnFinals({ events } as never, games, new Date().toISOString());
   for (const { game_id, ...x } of rows) await check(db.from("games").update(x).eq("game_id", game_id));
   return rows.length;
 }
 // Fehler bei ESPN blockieren die Abrechnung nicht (dann wie bisher ueber nflverse nach 5 Std.)
 async function finalsSafe() {
-  try { return { finals: await syncFinals() }; } catch (e) { return { finals: 0, espn_error: (e as Error).message }; }
+  try { return { finals: await syncFinals() }; } catch (e) {
+    console.error("ESPN-Endstaende:", (e as Error).message);
+    return { finals: 0, espn_error: (e as Error).message };
+  }
 }
 
 async function oddsApi(path: string, params: Record<string, string>) {
@@ -315,7 +322,11 @@ async function cron() {
   const now = new Date();
   const log: Record<string, unknown> = {};
   // einmal pro Stunde: Spiele, Ergebnisse, Injuries
-  if (now.getUTCMinutes() < 5) log.sync = await syncNfl(false);
+  // nflverse aktualisiert alle 5 Minuten: solange ein Spiel kuerzlich angepfiffen wurde und noch keinen
+  // Endstand hat, jedes Mal abgleichen, sonst stuendlich
+  const { count: waiting } = await db.from("games").select("*", { count: "exact", head: true }).is("home_score", null)
+    .lt("kickoff", new Date(now.getTime() - 2 * 3600e3).toISOString()).gt("kickoff", new Date(now.getTime() - 12 * 3600e3).toISOString());
+  if (now.getUTCMinutes() < 5 || (waiting ?? 0) > 0) log.sync = await syncNfl(false);
   Object.assign(log, await finalsSafe());
   log.settled = await check(db.rpc("settle_bets"));
   return log;
