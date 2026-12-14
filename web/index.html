@@ -162,6 +162,17 @@ tr:last-child td{border-bottom:0}
 th.r,td.r{text-align:right}
 th:first-child,td:first-child{position:sticky;left:0;background:var(--card);padding-left:0;font-weight:600;z-index:1}
 tr.total td{font-weight:700;border-bottom:2px solid var(--line)}
+tr.grp td,tr.grp td:first-child{font-weight:700;background:var(--soft)}
+tr.sub td:first-child{padding-left:14px;font-weight:500;color:var(--ink2)}
+tr.cur td,tr.cur td:first-child{background:var(--acc-weak)}
+.lnk{border:0;background:none;padding:0;font:inherit;font-weight:600;color:var(--acc);cursor:pointer;text-align:left}
+.period{margin-bottom:14px}
+.md h3{font-size:15px;margin:16px 0 6px}
+.md h3:first-child{margin-top:0}
+.md p{margin:6px 0}
+.md ul,.md ol{margin:6px 0;padding-left:20px}
+.md li{margin:3px 0}
+.md code{background:var(--soft);border-radius:4px;padding:0 4px;font-size:13px}
 
 /* Chart */
 .chart{position:relative;user-select:none;-webkit-user-select:none;touch-action:pan-y}
@@ -291,7 +302,54 @@ function summary(bets){
   const done=bets.filter(b=>b.result);
   const staked=done.reduce((s,b)=>s+Number(b.stake),0),profit=done.reduce((s,b)=>s+Number(b.profit),0);
   return {n:bets.length,open:bets.length-done.length,w:done.filter(b=>b.result==='win').length,l:done.filter(b=>b.result==='loss').length,
-    p:done.filter(b=>b.result==='push').length,profit,units:done.reduce((s,b)=>s+Number(b.profit)/Number(b.stake),0),roi:staked?profit/staked:null};
+    p:done.filter(b=>b.result==='push').length,profit,units:done.reduce((s,b)=>s+Number(b.profit)/Number(b.stake),0),roi:staked?profit/staked:null,
+    ...hitRate(done)};
+}
+// Trefferquote ohne Pushes und die Quote, die bei den gespielten Quoten fuer +/-0 noetig waere
+function hitRate(done){
+  const d=done.filter(b=>b.result==='win'||b.result==='loss'),w=d.filter(b=>b.result==='win').length;
+  return {hit:d.length?w/d.length:null,breakeven:d.length?d.reduce((s,b)=>s+1/Number(b.price),0)/d.length:null};
+}
+// ---- Auswertung nach Zeitraum und Merkmal (gleiche Regeln wie supabase/functions/nfl/insights.ts) ----
+const PERIODS=[['week','Woche'],['month','Monat'],['season','Season'],['all','Alltime']];
+const BERLIN_MONTH=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit'});
+function periodKey(kind,b){
+  const g=b.games;
+  if(kind==='week')return `${g.season}-W${String(g.week).padStart(2,'0')}`;
+  if(kind==='month')return BERLIN_MONTH.format(new Date(g.kickoff)).slice(0,7);
+  if(kind==='season')return String(g.season);
+  return 'all';
+}
+const MONTH_NAMES=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+function periodName(kind,key){
+  if(kind==='week')return `${key.slice(0,4)} · Woche ${Number(key.slice(6))}`;
+  if(kind==='month')return `${MONTH_NAMES[Number(key.slice(5,7))-1]} ${key.slice(0,4)}`;
+  if(kind==='season')return `Season ${key}`;
+  return 'Alltime';
+}
+// Spread: Linie aus Sicht der gewetteten Seite (negativ = Favorit). Moneyline: Quote unter 2 = Favorit.
+function betRole(b){
+  if(b.market==='spread'){const l=Number(b.line);return l<0?'Favorit':l>0?'Underdog':"Pick'em"}
+  if(b.market==='h2h'){const p=Number(b.price);return p<2?'Favorit':p>2?'Underdog':"Pick'em"}
+  return null;
+}
+// Gruppen fuer "Nach Markt und Seite": [Name, Filter, Unterzeilen]. Spaetere Merkmale
+// (z. B. Billy-Walters-Diskrepanz eigene Linie vs. Buchmacher) als weitere Gruppe hier anhaengen.
+const role=r=>[r,b=>betRole(b)===r],side=(n,v)=>[n,b=>b.side===v];
+const STAT_GROUPS=[
+  ['Spread',b=>b.market==='spread',[role('Favorit'),role('Underdog'),role("Pick'em"),side('Heim','home'),side('Auswärts','away')]],
+  ['Over/Under',b=>b.market==='total',[side('Over','over'),side('Under','under')]],
+  ['Team Totals',b=>b.market==='tt_home'||b.market==='tt_away',[side('Over','over'),side('Under','under'),['Heimteam',b=>b.market==='tt_home'],['Auswärtsteam',b=>b.market==='tt_away']]],
+  ['Moneyline',b=>b.market==='h2h',[role('Favorit'),role('Underdog'),side('Heim','home'),side('Auswärts','away')]],
+];
+function groupRows(bets){
+  const out=[{name:'Gesamt',bets,level:0}];
+  for(const [name,f,subs] of STAT_GROUPS){
+    const gb=bets.filter(f);if(!gb.length)continue;
+    out.push({name,bets:gb,level:1});
+    for(const [sn,sf] of subs){const l=gb.filter(sf);if(l.length)out.push({name:sn,bets:l,level:2})}
+  }
+  return out;
 }
 // ps3838-Export ("All Products", .xls): Zeilen als Arrays von Texten. Liefert Einzelwetten und Gruende fuers Auslassen.
 const PS_TEAMS={'Arizona Cardinals':'ARI','Atlanta Falcons':'ATL','Baltimore Ravens':'BAL','Buffalo Bills':'BUF','Carolina Panthers':'CAR','Chicago Bears':'CHI',
@@ -448,7 +506,7 @@ $('#logo').innerHTML=ICON.ball;
 
 const VIEWS=[['bets','Wetten',ICON.bets],['stats','Auswertung',ICON.stats],['games','Spiele',ICON.games],['setup','Setup',ICON.setup]];
 let sb,settings,toastTimer,rid=0;
-const state={view:'bets',arg:null,season:null,week:null,maxSeason:null,tab:'market',filter:{status:'',market:'',team:'',week:''},nb:null,email:'',mode:'manual',imp:null};
+const state={view:'bets',per:'all',perKey:null,arg:null,season:null,week:null,maxSeason:null,tab:'market',filter:{status:'',market:'',team:'',week:''},nb:null,email:'',mode:'manual',imp:null};
 
 function toast(t,err){const m=$('#msg');m.textContent=t;m.className='show'+(err?' err':'');clearTimeout(toastTimer);toastTimer=setTimeout(()=>m.className='',err?7000:4000)}
 async function q(promise){const {data,error}=await promise;if(error)throw new Error(error.message);return data}
@@ -835,34 +893,88 @@ async function viewStats(id){
   const bets=await loadBets();
   if(id!==rid)return;
   if(!bets.length){app.innerHTML=`<h1>Auswertung</h1><div class="card empty"><b>Noch nichts auszuwerten</b>Sobald du Wetten erfasst hast und sie abgerechnet sind, siehst du hier Bankroll, Gewinn und Yield.<p style="margin-top:14px"><a class="btn pri" href="#bets">Erste Wette erfassen</a></p></div>`;return}
-  const s=summary(bets),openL=bets.filter(b=>!b.result),start=Number(settings.bankroll),done=settled(bets);
-  const hit=s.w+s.l?s.w/(s.w+s.l):null;
-  const row=(name,l,c='')=>{const x=summary(l);return Object.assign([name,x.n,`${x.w}-${x.l}-${x.p}`,`<span class="${cls(x.profit)}">${seur(x.profit)}</span>`,`<span class="${cls(x.roi)}">${pct(x.roi)}</span>`,signed(Number(x.units.toFixed(2))),eur(stakeOf(settled(l))),x.open],{cls:c})};
-  const head=['','Wetten','W-L-P','Gewinn','Yield','Units','Umsatz','Offen'],al='lrrrrrrr';
-  const wk=b=>`${b.games.season} · W${String(b.games.week).padStart(2,'0')}`;
-  const weeks=[...new Set(bets.map(wk))].sort().reverse();
-  const markets=Object.keys(MARKETS).filter(m=>bets.some(b=>b.market===m));
+  const all_=summary(bets),openAll=bets.filter(b=>!b.result),start=Number(settings.bankroll);
+  const kind=PERIODS.some(p=>p[0]===state.per)?state.per:(state.per='all');
+  const keys=[...new Set(bets.map(b=>periodKey(kind,b)))].sort().reverse();
+  // Standard: der juengste Zeitraum mit abgerechneten Wetten
+  if(!keys.includes(state.perKey))state.perKey=keys.find(k=>bets.some(b=>b.result&&periodKey(kind,b)===k))||keys[0];
+  const key=kind==='all'?'all':state.perKey,label=periodName(kind,key);
+  const sel=bets.filter(b=>periodKey(kind,b)===key),s=summary(sel),openL=sel.filter(b=>!b.result),done=settled(sel);
+  const vs=x=>x.hit==null||x.breakeven==null?'':x.hit>x.breakeven?'good':x.hit<x.breakeven?'bad':'';
+  const row=(name,l,c='')=>{const x=summary(l);return Object.assign([name,x.n,`${x.w}-${x.l}-${x.p}`,x.hit==null?'–':`<span class="${vs(x)}">${num(x.hit*100,1)} %</span>`,x.breakeven==null?'–':num(x.breakeven*100,1)+' %',
+    `<span class="${cls(x.profit)}">${seur(x.profit)}</span>`,`<span class="${cls(x.roi)}">${pct(x.roi)}</span>`,signed(Number(x.units.toFixed(2))),x.open],{cls:c})};
+  const head=['','Wetten','W-L-P','Treffer','Nötig','Gewinn','Yield','Units','Offen'],al='lrrrrrrrr';
+  // Verlauf: alle Zeitraeume der gewaehlten Art (bei Alltime je Season)
+  const vk=kind==='all'?'season':kind,vkeys=[...new Set(bets.map(b=>periodKey(vk,b)))].sort().reverse();
+  const verlauf=vkeys.map(k=>row(`<button type="button" class="lnk" data-k="${esc(k)}">${esc(periodName(vk,k))}</button>`,bets.filter(b=>periodKey(vk,b)===k),kind!=='all'&&k===key?'cur':''));
+  const idx=keys.indexOf(key);
   app.innerHTML=`<div class="page-h"><h1>Auswertung</h1><button class="btn sm" id="refresh" title="Spielstände holen und offene Wetten abrechnen">${ICON.refresh} Aktualisieren</button></div>
+    <div class="tabbar" role="tablist" aria-label="Zeitraum">${PERIODS.map(([k,l])=>`<button role="tab" data-per="${k}" class="${k===kind?'on':''}" aria-selected="${k===kind}">${l}</button>`).join('')}</div>
+    ${kind==='all'?'':`<div class="weekbar period"><button class="btn" id="prev" aria-label="Früher" ${idx>=keys.length-1?'disabled':''}>‹</button>
+      <div class="mid"><select id="perKey" aria-label="Zeitraum wählen">${keys.map(k=>`<option value="${esc(k)}" ${k===key?'selected':''}>${esc(periodName(kind,k))}</option>`).join('')}</select></div>
+      <button class="btn" id="next" aria-label="Später" ${idx<=0?'disabled':''}>›</button></div>`}
     <div class="kpis">
-      ${bankTile(s.profit,stakeOf(openL),`Start ${eur(start)}`)}
+      ${bankTile(all_.profit,stakeOf(openAll),`Start ${eur(start)}`)}
       ${kpi('Gewinn',seur(s.profit),`${signed(Number(s.units.toFixed(2)))} Units`,cls(s.profit))}
       ${kpi('Yield',pct(s.roi),`auf ${eur(stakeOf(done))} Umsatz`,cls(s.roi))}
-      ${kpi('Bilanz',`${s.w}-${s.l}-${s.p}`,hit==null?'W-L-P':`${num(hit*100,1)} % Trefferquote`)}
+      ${kpi('Trefferquote',s.hit==null?'–':num(s.hit*100,1)+' %',`${s.w}-${s.l}-${s.p}${s.breakeven==null?'':` · nötig ${num(s.breakeven*100,1)} %`}`,vs(s))}
       ${kpi('Offen',String(openL.length),`${eur(stakeOf(openL))} Einsatz`)}</div>
-    <section class="card"><div class="card-h"><div><h2>Bankroll-Verlauf</h2><p class="mut sm">Nach jeder abgerechneten Wette, in der Reihenfolge der Spiele</p></div></div>
-      ${done.length?'<div class="chart" id="chart"></div>':'<div class="empty">Noch keine Wette abgerechnet. Das passiert etwa 5 Stunden nach Kickoff.</div>'}</section>
-    <section class="card"><div class="card-h"><h2>Nach Markt</h2></div>${table(head,[row('Gesamt',bets,'total'),...markets.map(m=>row(MARKETS[m],bets.filter(b=>b.market===m)))],al)}
-      <p class="mut sm" style="margin:12px 0 0">Yield = Gewinn geteilt durch abgerechneten Umsatz. Units = Gewinn in Einsätzen. Bei wenigen Wetten ist der Yield vor allem Zufall.</p></section>
-    <section class="card"><div class="card-h"><h2>Nach Woche</h2></div>${table(head,weeks.map(w=>row(w,bets.filter(b=>wk(b)===w))),al)}</section>`;
-  $('#bankEdit').onclick=()=>editBankroll(s.profit,stakeOf(openL));
+    ${kind==='all'?`<section class="card"><div class="card-h"><div><h2>Bankroll-Verlauf</h2><p class="mut sm">Nach jeder abgerechneten Wette, in der Reihenfolge der Spiele</p></div></div>
+      ${done.length?'<div class="chart" id="chart"></div>':'<div class="empty">Noch keine Wette abgerechnet. Das passiert kurz nach Spielende.</div>'}</section>`:''}
+    <section class="card"><div class="card-h"><div><h2>Nach Markt und Seite</h2><p class="mut sm">${esc(label)}</p></div></div>
+      ${table(head,groupRows(sel).map(g=>row(g.name,g.bets,['total','grp','sub'][g.level])),al)}
+      <p class="mut sm" style="margin:12px 0 0">Treffer = Siege geteilt durch Siege plus Niederlagen (ohne Push). Nötig = Trefferquote, die du bei deinen Quoten für ±0 brauchst; grün, wenn du darüber liegst. Spread-Favorit = negative Linie auf deiner Seite. Bei wenigen Wetten ist das vor allem Zufall.</p></section>
+    <section class="card ai"><div class="card-h"><div><h2>KI-Analyse</h2><p class="mut sm">${esc(label)} · Claude prüft deine Wetten und schlägt vor, was du besser machen kannst</p></div><button class="btn sm pri" id="aiRun">Analysieren</button></div>
+      <div id="aiOut"><p class="mut sm">Lädt …</p></div></section>
+    <section class="card"><div class="card-h"><h2>${{week:'Nach Woche',month:'Nach Monat',season:'Nach Season',all:'Nach Season'}[kind]}</h2></div>${table(head,verlauf,al)}</section>`;
+  const pick=k=>{state.perKey=k;render()};
+  $$('[data-per]').forEach(b=>b.onclick=()=>{state.per=b.dataset.per;state.perKey=null;render()});
+  $$('.lnk[data-k]').forEach(b=>b.onclick=()=>{if(kind==='all')state.per='season';pick(b.dataset.k);window.scrollTo(0,0)});
+  if(kind!=='all'){
+    $('#perKey').onchange=e=>pick(e.target.value);
+    $('#prev').onclick=()=>pick(keys[idx+1]);
+    $('#next').onclick=()=>pick(keys[idx-1]);
+  }
+  $('#bankEdit').onclick=()=>editBankroll(all_.profit,stakeOf(openAll));
   $('#refresh').onclick=e=>refresh(e.currentTarget);
-  if(done.length){
+  $('#aiRun').onclick=e=>run(e.currentTarget,async()=>{
+    $('#aiOut').innerHTML='<p class="mut sm">Analyse läuft. Das dauert meist 20 bis 60 Sekunden …</p>';
+    try{showInsight(await fn({action:'insights',kind,key}))}catch(err){$('#aiOut').innerHTML=`<p class="bad sm">${esc(err.message)}</p>`;throw err}
+  });
+  loadInsight(id,kind,key);
+  if(kind==='all'&&done.length){
     const order=[...done].sort((a,b)=>a.games.kickoff.localeCompare(b.games.kickoff)||String(a.placed_at).localeCompare(String(b.placed_at)));
     let y=start;
     const pts=[{y,title:'Start',sub:'Start-Bankroll'},...order.map(b=>{y+=Number(b.profit);return {y,title:`${b.games.away_team} @ ${b.games.home_team} · ${betLabel(b)}`,sub:`${new Date(b.games.kickoff).toLocaleDateString('de-DE')} · ${seur(Number(b.profit))}`}})];
     const el=$('#chart'),draw=()=>el.isConnected&&drawChart(el,pts,start);
     draw();window.onresize=draw;
   }
+}
+// Letzte gespeicherte KI-Analyse fuer den Zeitraum (kostet nichts)
+async function loadInsight(id,kind,key){
+  const {data,error}=await sb.from('ai_insights').select('*').eq('scope_kind',kind).eq('scope_key',key).order('created_at',{ascending:false}).limit(1);
+  const out=$('#aiOut');if(id!==rid||!out)return;
+  if(error){out.innerHTML=`<p class="mut sm">${/ai_insights/.test(error.message)?'Noch nicht eingerichtet: führe <b>supabase/insights.sql</b> im SQL Editor aus.':esc(error.message)}</p>`;return}
+  if(data[0])showInsight(data[0]);
+  else out.innerHTML='<p class="mut sm">Für diesen Zeitraum gibt es noch keine Analyse. Ein Klick auf „Analysieren“ kostet über deinen Anthropic-Key meist nur wenige Cent.</p>';
+}
+function showInsight(r){
+  const out=$('#aiOut');if(!out)return;
+  out.innerHTML=`<div class="md">${md(r.content)}</div><p class="mut sm" style="margin:10px 0 0">Stand ${when(r.created_at)} · ${r.bets_count} Wetten · ${esc(r.model)}. Keine Garantie, prüfe die Vorschläge selbst.</p>`;
+}
+// Kleines Markdown: Ueberschriften, Listen, fett, kursiv. Alles wird vorher escaped.
+function md(text){
+  const inline=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/(^|[^*])\*([^*\s][^*]*)\*/g,'$1<i>$2</i>').replace(/`([^`]+)`/g,'<code>$1</code>');
+  let html='',list=null;
+  const close=()=>{if(list){html+=`</${list}>`;list=null}};
+  for(const raw of String(text||'').split('\n')){
+    const l=raw.trimEnd(),h=l.match(/^#{1,4}\s+(.*)/),ul=l.match(/^\s*[-*•]\s+(.*)/),ol=l.match(/^\s*\d+[.)]\s+(.*)/);
+    if(h){close();html+=`<h3>${inline(h[1])}</h3>`}
+    else if(ul||ol){const t=ul?'ul':'ol';if(list!==t){close();html+=`<${t}>`;list=t}html+=`<li>${inline((ul||ol)[1])}</li>`}
+    else if(!l.trim())close();
+    else{close();html+=`<p>${inline(l)}</p>`}
+  }
+  close();return html;
 }
 function niceStep(raw){const p=10**Math.floor(Math.log10(raw)),m=raw/p;return (m<=1?1:m<=2?2:m<=5?5:10)*p}
 function drawChart(el,pts,base){
