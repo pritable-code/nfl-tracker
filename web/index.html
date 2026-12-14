@@ -799,7 +799,7 @@ function betForm(upcoming,nb){
     $('#nbflip').hidden=m!=='spread';
     $('#nbfw').hidden=m!=='spread'||!walOK();
     $('#nbfl').innerHTML=`Deine faire Linie für ${esc(sideName(nb.side,g))} <i>optional, Walters-Indikator</i>`;
-    $('#nbfh').textContent=`Bis zu welcher Linie würdest du ${sideName(nb.side,g)} noch spielen? Beispiel: Du bekommst ${g.home_team} +3 und würdest ${g.home_team} sogar mit −3 spielen: trag −3 ein = 6 Punkte Vorteil.`;
+    $('#nbfh').textContent=`Bis zu welcher Linie würdest du ${sideName(nb.side,g)} noch spielen? Beispiel: Buchmacher ${sideName(nb.side,g)} −3, du siehst ${sideName(nb.side,g)} bei −9: trag −9 ein = 6 Punkte Vorteil.`;
     $('#nbf').placeholder='z. B. −9';
     $('#nbll').textContent=m==='spread'?'Linie für '+sideName(nb.side,g):m==='total'?'Gesamtpunkte (beide Teams)':'Punkte von '+(m==='tt_home'?g.home_team:g.away_team);
     $('#nblh').textContent=m==='spread'?`Favorit mit Minus (z. B. −3,5), Außenseiter mit Plus (z. B. +3,5). ± wechselt das Vorzeichen.`:'Nur ganze oder halbe Punkte.';

@@ -79,7 +79,7 @@ Getestet: Datenbank (Zugriffsschutz, Abrechnung, ps3838-Import) gegen lokales Po
 ## Billy-Walters-Indikator
 `supabase/walters.sql` einmal im SQL Editor ausführen (wiederholbar, ändert keine bestehende Funktion, Reihenfolge zu den anderen Dateien egal).
 
-- Bei Spread-Wetten trägst du optional **deine faire Linie** für dieselbe Seite ein (beim Erfassen oder später unter Bearbeiten): bis zu welcher Linie du diese Seite noch spielen würdest. Beispiel: Buchmacher BUF −3, du nimmst MIA +3 und würdest MIA sogar mit −3 spielen (also BUF +3) = 6 Punkte Vorteil.
+- Bei Spread-Wetten trägst du optional **deine faire Linie** für dieselbe Seite ein (beim Erfassen oder später unter Bearbeiten): bis zu welcher Linie du diese Seite noch spielen würdest. Beispiel: Buchmacher BUF −3, du siehst BUF bei −9 = 6 Punkte Vorteil.
 - Die App rechnet die Punkte über die Häufigkeit der Endstand-Abstände seit 2015 (Key Numbers 3, 7, 10, 14) in einen Vorteil um: jeder halbe Punkt zählt die halbe Häufigkeit der Zahl, die er berührt.
 - Empfehlung: 50 % + Vorteil − Break-even der Quote (1 / Quote). Ab 3 Prozentpunkten 1 Unit, ab 6 2 Units, ab 9 3 Units (Maximum). 1 Unit = 22 € (Setup, „Walters-Unit“).
 - Auswertung: Trefferquote, Gewinn und Yield nach Empfehlung und nach Punkte-Unterschied, egal wie viel du wirklich gesetzt hast, plus „Walters-Gewinn“ mit dem empfohlenen Einsatz.
