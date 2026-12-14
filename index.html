@@ -330,11 +330,16 @@ function betRole(b){
 // Gruppen fuer "Nach Markt und Seite": [Name, Filter, Unterzeilen]. Spaetere Merkmale
 // (z. B. Billy-Walters-Diskrepanz eigene Linie vs. Buchmacher) als weitere Gruppe hier anhaengen.
 const role=r=>[r,b=>betRole(b)===r],side=(n,v)=>[n,b=>b.side===v];
+const edge=b=>b.fair_line==null||b.line==null?null:Number(b.line)-Number(b.fair_line);
+const edgeBucket=(n,lo,hi)=>[n,b=>{const e=edge(b);return e!=null&&e>=lo&&e<hi}];
 const STAT_GROUPS=[
   ['Spread',b=>b.market==='spread',[role('Favorit'),role('Underdog'),role("Pick'em"),side('Heim','home'),side('Auswärts','away')]],
   ['Over/Under',b=>b.market==='total',[side('Over','over'),side('Under','under')]],
   ['Team Totals',b=>b.market==='tt_home'||b.market==='tt_away',[side('Over','over'),side('Under','under'),['Heimteam',b=>b.market==='tt_home'],['Auswärtsteam',b=>b.market==='tt_away']]],
   ['Moneyline',b=>b.market==='h2h',[role('Favorit'),role('Underdog'),side('Heim','home'),side('Auswärts','away')]],
+  // Billy-Walters-Vorteil: Buchmacher-Linie minus eigene faire Linie (Spalte fair_line; fehlt sie, entfaellt die Gruppe)
+  ['Spread mit fairer Linie',b=>b.market==='spread'&&b.fair_line!=null,[edgeBucket('Vorteil < 0',-Infinity,0),edgeBucket('Vorteil 0 bis 0,5',0,1),
+    edgeBucket('Vorteil 1 bis 1,5',1,2),edgeBucket('Vorteil 2 bis 2,5',2,3),edgeBucket('Vorteil ab 3',3,Infinity)]],
 ];
 // Text fuer die Analyse im Claude-Chat: Kennzahlen fuer den Zeitraum und Alltime, dazu jede Wette als Zeile
 function claudeText(bets,kind,key){
@@ -346,8 +351,8 @@ function claudeText(bets,kind,key){
   const rows=[...bets].sort((a,b)=>a.games.kickoff.localeCompare(b.games.kickoff)).map(b=>{const g=b.games;
     const team=b.market==='tt_home'?g.home_team:b.market==='tt_away'?g.away_team:b.side==='home'?g.home_team:b.side==='away'?g.away_team:'';
     return [g.kickoff.slice(0,10),`${g.season}-W${g.week}`,`${g.away_team}@${g.home_team}`,MARKETS[b.market],team,b.side,b.line,b.price,b.stake,b.result||'offen',b.profit,
-      betRole(b),g.home_score!=null?`${g.away_score}:${g.home_score}`:'',kind!=='all'&&periodKey(kind,b)===key?'ja':'',b.reason].map(cell).join(';')});
-  return `Analysiere meine NFL-Wetten (ps3838, Dezimalquoten, Mindesteinsatz 22 €, Start-Bankroll ${num(settings?.bankroll??2000,0)} €). Units = Gewinn geteilt durch Einsatz. Spread-Linie aus Sicht der gewetteten Seite (negativ = Favorit).
+      betRole(b),b.fair_line??'',g.home_score!=null?`${g.away_score}:${g.home_score}`:'',kind!=='all'&&periodKey(kind,b)===key?'ja':'',b.reason].map(cell).join(';')});
+  return `Analysiere meine NFL-Wetten (ps3838, Dezimalquoten, Mindesteinsatz 22 €, Start-Bankroll ${num(settings?.bankroll??2000,0)} €). Units = Gewinn geteilt durch Einsatz. Spread-Linie aus Sicht der gewetteten Seite (negativ = Favorit). faire_linie = meine eigene faire Linie für dieselbe Seite; Vorteil = Linie minus faire Linie in Punkten.
 Bitte: Was funktioniert, was nicht, und was soll ich konkret ändern? Nenne bei jeder Aussage die Stichprobe und trenne Signal von Zufall. Vergleiche Trefferquote mit der nötigen Trefferquote.
 
 Zeitraum im Fokus: ${periodName(kind,key)}
@@ -359,7 +364,7 @@ ${scope.length?block(scope):'Keine Wetten.'}
 ${block(bets)}
 
 ## Alle Wetten
-datum;woche;spiel;markt;team;seite;linie;quote;einsatz;ergebnis;gewinn;rolle;endstand;im_fokus;notiz
+datum;woche;spiel;markt;team;seite;linie;quote;einsatz;ergebnis;gewinn;rolle;faire_linie;endstand;im_fokus;notiz
 ${rows.join('\n')}`;
 }
 function groupRows(bets){
