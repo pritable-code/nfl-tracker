@@ -15,6 +15,7 @@ Dauer etwa 30 Minuten, am besten am PC. Menünamen bei Supabase und GitHub könn
 | `supabase/auto-settle.sql` | Supabase SQL Editor, nach `espn-final.sql` (nflverse als zweite Quelle) |
 | `supabase/edit-bets.sql` | Supabase SQL Editor, nach `schema.sql`, `manual-bets.sql` und `alt-lines.sql` (ohne Blind-Tipp, Mindesteinsatz 22 €, Wetten bearbeiten) |
 | `supabase/import-overwrite.sql` | Supabase SQL Editor, nach `schema.sql` und `tracking.sql` (ps3838-Import überschreibt passende Handwetten) |
+| `supabase/closing-lines.sql` | Supabase SQL Editor, Reihenfolge egal (Linie bei Kickoff, Linienbewegung) |
 | `web/index.html` | GitHub-Repository |
 | `supabase/functions/nfl/` | Quellcode der Funktion, nur für spätere Änderungen |
 
@@ -66,7 +67,7 @@ Prüfen nach 10 Minuten: `select status_code, content from net._http_response or
 
 ## Verhalten, das du kennen solltest
 - Eine Bet braucht eine Quote, die höchstens 30 Minuten alt ist.
-- Reines Tracking: kein CLV, keine automatischen Quoten-Abrufe. Quoten nur auf Knopfdruck.
+- Quoten auf Knopfdruck. Einzige Ausnahme: die Linie bei Kickoff (siehe unten), nur für Spiele mit erfasster offener Wette.
 - Abrechnung automatisch kurz nach Spielende: sobald ESPN das Spiel als beendet meldet oder nflverse den Endstand hat (nflverse trägt erst nach Spielende ein, frühestens 2,5 Std. nach Kickoff gewertet). Nach Spielen gleicht die Funktion alle 5 Minuten ab. ESPN-Fehler erscheinen in der Meldung von "Aktualisieren".
 - ps3838-Import: jede ps3838-Wett-Nr. wird nur einmal übernommen. Passt eine Wette zu einer Handwette (gleiches Spiel, gleicher Markt, gleiche Seite, Linie höchstens 3 Punkte daneben), bekommt die Handwette Linie, Quote, Einsatz und Zeit aus dem Export und wird neu abgerechnet. Die Notiz bleibt. In der Vorschau abschaltbar.
 - "Quoten aktualisieren" kostet bis zu 4 Credits. Gratis sind 500 pro Monat; der Rest wird nach dem Abruf angezeigt.
@@ -88,3 +89,13 @@ Getestet: Datenbank (Zugriffsschutz, Abrechnung, ps3838-Import) gegen lokales Po
 - Empfehlung: 50 % + Vorteil − Break-even der Quote (1 / Quote). Ab 3 Prozentpunkten 1 Unit, ab 6 2 Units, ab 9 3 Units (Maximum). 1 Unit = 22 € (Setup, „Walters-Unit“).
 - Auswertung: Trefferquote, Gewinn und Yield nach Empfehlung und nach Punkte-Unterschied, egal wie viel du wirklich gesetzt hast, plus „Walters-Gewinn“ mit dem empfohlenen Einsatz.
 - Für eigene Analysen: View `bets_walters` (eine Zeile pro Spread-Wette mit fairer Linie: points, edge, units, walters_stake, walters_profit).
+
+## Linie bei Kickoff (Schlusslinie)
+`supabase/closing-lines.sql` einmal im SQL Editor ausführen, danach `dist/edge-function-nfl.ts` neu in dynamic-worker einfügen und deployen.
+
+- Deine Wette speichert Linie und Quote zum Zeitpunkt der Wette. Kurz vor Kickoff (5 bis 10 Minuten) holt der Tracker einmal die Pinnacle-Linie (gleicher Feed wie PSPS) und vergleicht.
+- Bei jeder Wette steht dann z. B. „Bei Kickoff: BUF −2,5 @ 1,90 · −0,5 Pkt.“: grün = du hattest die bessere Linie, rot = die Linie ist zu deinen Gunsten gelaufen, du hättest also besser gewartet.
+- Gleiche Linie oder Moneyline: CLV = deine Quote gegen die faire Schlussquote ohne Marge.
+- Auswertung: Gruppe „Gegen die Schlusslinie“ (besser / gleich / schlechter) und Durchschnitt unter der Tabelle. Langfristig ist das der verlässlichste Hinweis, ob du wirklich Vorteil hast.
+- Credits: nur wenn für ein Spiel im Kickoff-Slot schon eine offene Wette erfasst ist. Hauptmärkte 3 Credits pro Slot (alle Spiele auf einmal), Team Totals 1 Credit pro Spiel mit Team-Total-Wette. Hast du in den 15 Minuten vor Kickoff selbst aktualisiert, wird nichts abgerufen. Etwa 5 Slots pro Woche, also höchstens rund 20 Credits pro Woche. Bei weniger als 20 Credits Rest werden Team Totals übersprungen.
+- Wetten, die erst nach Kickoff erfasst oder importiert werden, bekommen nur dann eine Schlusslinie, wenn für dieses Spiel sowieso abgerufen wurde.
