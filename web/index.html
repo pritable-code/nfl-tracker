@@ -143,6 +143,9 @@ input.inv{border-color:var(--bad);box-shadow:0 0 0 3px var(--bad-weak)}
 .bet-pick{font-size:16px;font-weight:700;margin:1px 0}
 .bet-pick .odds{font-weight:500;color:var(--mut)}
 .bet-meta{font-size:13px;color:var(--mut)}
+.bet-live{font-size:13px;font-weight:650;color:var(--ink2);margin-top:2px}
+.bet-live .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--bad);margin-right:5px;vertical-align:1px;animation:blink 1.6s infinite}
+@keyframes blink{50%{opacity:.25}}
 .bet-r{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
 .amt{font-size:17px;font-weight:750}
 .amt small{display:block;font-size:11.5px;font-weight:500;color:var(--mut)}
@@ -674,18 +677,62 @@ const loadBets=()=>all(()=>sb.from('bets').select('*,games(*)').order('placed_at
 const settled=l=>l.filter(b=>b.result);
 const stakeOf=l=>l.reduce((t,b)=>t+Number(b.stake),0);
 
+// Live-Spielstände direkt von ESPN (kostenlos, keine Odds-API-Credits, kein Speichern in Supabase).
+// Nur für offene Wetten, deren Spiel läuft; aktualisiert sich jede Minute, solange die Wetten-Seite offen ist.
+const LIVE_ABBR={LA:'LAR',WAS:'WSH',OAK:'LV',SD:'LAC',STL:'LAR'};
+const liveAbbr=t=>LIVE_ABBR[t]||t;
+const isLive=b=>!b.result&&b.games.kickoff&&Date.parse(b.games.kickoff)<=Date.now()&&Date.parse(b.games.kickoff)>Date.now()-8*36e5;
+let liveTimer=null;
+async function fetchLive(bets){
+  // ESPN zählt Tage nach US-Ostküstenzeit: den Tag jedes laufenden Spiels abfragen
+  const day=v=>new Date(v).toLocaleDateString('en-CA',{timeZone:'America/New_York'}).replace(/-/g,'');
+  const days=[...new Set(bets.map(b=>day(b.games.kickoff)))],out={};
+  await Promise.all(days.map(async d=>{
+    const r=await fetch(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=${d}`);
+    if(!r.ok)throw new Error(`ESPN ${r.status}`);
+    for(const e of (await r.json()).events||[]){
+      const c=e.competitions?.[0]?.competitors||[],h=c.find(x=>x.homeAway==='home'),a=c.find(x=>x.homeAway==='away');
+      if(!h||!a)continue;
+      out[`${a.team?.abbreviation}@${h.team?.abbreviation}`]={home:Number(h.score),away:Number(a.score),state:e.status?.type?.state,
+        detail:e.status?.type?.shortDetail||'',date:e.date};
+    }}));
+  return out;
+}
+const liveOf=(live,g)=>{if(!live)return null;
+  const x=live[`${liveAbbr(g.away_team)}@${liveAbbr(g.home_team)}`];
+  if(x)return x;
+  const y=live[`${liveAbbr(g.home_team)}@${liveAbbr(g.away_team)}`]; // falls Heim/Auswärts vertauscht
+  return y&&{...y,home:y.away,away:y.home}};
+// Wie settle_bets(): >0 Wette läge vorne, <0 hinten, 0 Push
+function liveMargin(b,x){
+  const g=b.games;
+  if(b.market==='h2h'||b.market==='spread')return (b.side==='home'?x.home-x.away:x.away-x.home)+(b.market==='spread'?Number(b.line):0);
+  const pts=b.market==='total'?x.home+x.away:b.market==='tt_home'?x.home:x.away;
+  return (pts-Number(b.line))*(b.side==='over'?1:-1)}
+function liveLine(b,live){
+  const x=isLive(b)&&liveOf(live,b.games);
+  if(!x||x.state==='pre'||isNaN(x.home)||isNaN(x.away))return '';
+  const g=b.games,d=liveMargin(b,x);
+  const n=v=>num(Math.abs(v)),over=b.side==='over'&&!isTwo(b.market),under=b.side==='under'&&!isTwo(b.market);
+  // Over/Under: Punkte bis zur Linie statt "hinten", da ein laufendes Over fast immer noch darunter liegt
+  const tag=d===0?'Push-Stand':over?(d>0?'<span class="good">Over durch</span>':`noch ${n(d)} Pkt. bis Linie`)
+    :under?(d>0?`<span class="good">${n(d)} Pkt. Luft</span>`:'<span class="bad">Linie überschritten</span>')
+    :d>0?'<span class="good">liegt vorne</span>':'<span class="bad">liegt hinten</span>';
+  const st=x.state==='post'?'Endstand, Abrechnung folgt':esc(x.detail);
+  return `<div class="bet-live">${x.state==='in'?'<span class="dot"></span>':''}${esc(g.away_team)} ${x.away} : ${x.home} ${esc(g.home_team)} · ${st} · ${tag}</div>`}
+
 function statusPill(b){
   if(b.result){const [c,t]=RESULT[b.result];return `<span class="pill ${c}">${t}</span>`}
   return new Date(b.games.kickoff)<=new Date()?'<span class="pill warn">◷ Läuft</span>':'<span class="pill open">● Offen</span>';
 }
-function betRow(b){
+function betRow(b,live){
   const g=b.games,open=!b.result,canDel=new Date(g.kickoff)>new Date(),w=walters(b);
   const amount=open?`<span class="amt">${seur((Number(b.price)-1)*Number(b.stake))}<small>bei Treffer</small></span>`
     :`<span class="amt ${cls(Number(b.profit))}">${seur(Number(b.profit))}</span>`;
   return `<article class="bet">
     <div><div class="bet-match"><b>${esc(g.away_team)} @ ${esc(g.home_team)}</b> · W${g.week}${played(g)?` · Endstand ${g.away_score}:${g.home_score}`:` · ${when(g.kickoff)}`}</div>
       <div class="bet-pick">${esc(betLabel(b))} <span class="odds">@ ${odd(b.price)}</span></div>
-      <div class="bet-meta">Einsatz ${eur(b.stake)}</div>${closeLine(b)}${w?`<div class="bet-meta">Walters: ${esc(wText(w))}</div>`:''}</div>
+      ${liveLine(b,live)}<div class="bet-meta">Einsatz ${eur(b.stake)}</div>${closeLine(b)}${w?`<div class="bet-meta">Walters: ${esc(wText(w))}</div>`:''}</div>
     <div class="bet-r">${statusPill(b)}${amount}</div>
     ${b.reason?`<p class="bet-note">${esc(b.reason)}</p>`:''}
     <div class="bet-foot"><span>Erfasst ${when(b.placed_at)} · ${esc(b.source)}</span>
@@ -748,18 +795,28 @@ async function viewBets(id){
     ${bets.length?filters:''}<div id="list"></div>`;
 
   // Liste mit Filtern (ohne das Formular neu zu zeichnen)
-  let list=[];
+  let list=[],live=null;
   const drawList=()=>{
     list=bets.filter(b=>(!f.status||(f.status==='open'?!b.result:b.result===f.status))&&(!f.market||b.market===f.market)
       &&(!f.team||[b.games.home_team,b.games.away_team].includes(f.team))&&(!f.week||`${b.games.season} W${b.games.week}`===f.week));
     $('#cnt').textContent=list.length;
-    $('#list').innerHTML=list.length?`<div class="card bets">${list.map(betRow).join('')}</div>`
+    $('#list').innerHTML=list.length?`<div class="card bets">${list.map(b=>betRow(b,live)).join('')}</div>`
       :`<div class="card empty">${bets.length?'<b>Keine Treffer</b>Für diese Filter gibt es keine Wetten.':'<b>Noch keine Wetten</b>Erfasse oben deine erste Wette.'}</div>`;
     $$('#list button[data-edit]').forEach(b=>b.onclick=()=>editBet(bets.find(x=>String(x.id)===b.dataset.edit)));
     $$('#list button[data-del]').forEach(b=>b.onclick=()=>confirm('Diese Wette wirklich löschen?')&&run(b,async()=>{await q(sb.from('bets').delete().eq('id',b.dataset.del));toast('Wette gelöscht');await render()}));
   };
   $$('select[data-f]').forEach(x=>x.onchange=()=>{f[x.dataset.f]=x.value;x.classList.toggle('set',!!x.value);drawList()});
   drawList();
+  // Live-Scores laden und jede Minute auffrischen, bis die Seite gewechselt wird oder kein Spiel mehr läuft
+  clearTimeout(liveTimer);
+  const tick=async()=>{
+    const running=bets.filter(isLive);
+    if(id!==rid||!running.length)return;
+    try{live=await fetchLive(running)}catch(e){console.warn('Live-Scores:',e.message);live=null}
+    if(id!==rid)return;
+    drawList();
+    liveTimer=setTimeout(tick,60e3)};
+  tick();
   $('#bankEdit').onclick=()=>editBankroll(s.profit,stakeOf(openL));
   if($('#exp'))$('#exp').onclick=()=>{
     const rows=list.map(b=>({placed_at:b.placed_at,season:b.games.season,week:b.games.week,away:b.games.away_team,home:b.games.home_team,market:b.market,side:b.side,line:b.line,fair_line:b.fair_line??null,price:b.price,close_line:b.close_line??null,close_price:b.close_price??null,clv_points:b.clv_points??null,clv:b.clv??null,stake:b.stake,result:b.result,profit:b.profit,source:b.source,reason:b.reason}));
