@@ -139,8 +139,48 @@ async function fetchNews(teams: string[]) {
   return { count };
 }
 
+// Schlusslinie: kurz vor Kickoff einmal Pinnacle abrufen, aber nur fuer Spiele, auf die schon eine offene
+// Wette erfasst ist. Hauptmaerkte: ein Abruf (3 Credits) fuer den ganzen Kickoff-Slot; Team Totals: 1 Credit
+// je Spiel mit Team-Total-Wette. Wurde in den 15 Minuten vor Kickoff schon abgerufen (auch per Knopf), kein neuer Abruf.
+const CLOSE_MIN_CREDITS = 20;
+async function fetchClosing() {
+  const now = Date.now();
+  const bets = await check(db.from("bets").select("game_id,market,games!inner(kickoff)").is("result", null)
+    .gt("games.kickoff", new Date(now).toISOString()).lte("games.kickoff", new Date(now + 10 * 60e3).toISOString()));
+  if (!bets?.length) return null;
+  const kick = new Map<string, number>();
+  for (const b of bets) kick.set(b.game_id, Date.parse((b.games as unknown as { kickoff: string }).kickoff));
+  const fresh = async (gameId: string, markets: string[]) => {
+    const { count } = await db.from("odds").select("*", { count: "exact", head: true }).eq("game_id", gameId).eq("is_main", true)
+      .in("market", markets).gte("fetched_at", new Date(kick.get(gameId)! - 15 * 60e3).toISOString());
+    return (count ?? 0) > 0;
+  };
+  const out: Record<string, unknown> = { main: 0, team_totals: 0 };
+  let remaining: string | null = null;
+  const needMain = [];
+  for (const id of kick.keys()) if (!await fresh(id, ["spread", "total", "h2h"])) needMain.push(id);
+  if (needMain.length) { const m = await fetchMain(); out.main = m.rows; remaining = m.remaining; }
+  const ttGames = [...new Set(bets.filter((b) => b.market === "tt_home" || b.market === "tt_away").map((b) => b.game_id))];
+  for (const id of ttGames) {
+    if (remaining != null && Number(remaining) < CLOSE_MIN_CREDITS) { out.skipped = "wenig Credits"; break; }
+    if (await fresh(id, ["tt_home", "tt_away"])) continue;
+    const t = await fetchTeamTotals(id, false);
+    out.team_totals = (out.team_totals as number) + t.rows;
+    remaining = t.remaining ?? remaining;
+  }
+  if (remaining != null) out.remaining = remaining;
+  return out;
+}
+// Fehler bei der Schlusslinie blockieren Abrechnung und Datenabgleich nicht
+async function closingSafe() {
+  const log: Record<string, unknown> = {};
+  try { const c = await fetchClosing(); if (c) log.closing = c; } catch (e) { log.closing_error = (e as Error).message; }
+  try { log.closed = await check(db.rpc("close_bets")); } catch (e) { log.closed_error = (e as Error).message; }
+  return log;
+}
+
 // Alle 5 Minuten: stuendlich Datenabgleich (Spiele, Ergebnisse, Injuries), jedes Mal ESPN-Endstaende und Abrechnung.
-// Keine automatischen Quoten-Abrufe mehr (kein CLV): Quoten nur auf Knopfdruck.
+// Quoten automatisch nur fuer die Schlusslinie (siehe fetchClosing), sonst auf Knopfdruck.
 async function cron() {
   const now = new Date();
   const log: Record<string, unknown> = {};
@@ -152,6 +192,7 @@ async function cron() {
   if (now.getUTCMinutes() < 5 || (waiting ?? 0) > 0) log.sync = await syncNfl(false);
   Object.assign(log, await finalsSafe());
   log.settled = await check(db.rpc("settle_bets"));
+  Object.assign(log, await closingSafe());
   return log;
 }
 
@@ -178,7 +219,9 @@ Deno.serve(async (req) => {
       const r = await syncNfl(!!full);
       const f = await finalsSafe();
       const settled = await check(db.rpc("settle_bets"));
-      return json({ ...r, ...f, settled });
+      let closed: unknown = null;
+      try { closed = await check(db.rpc("close_bets")); } catch { /* closing-lines.sql noch nicht ausgefuehrt */ }
+      return json({ ...r, ...f, settled, closed });
     }
     const g = await check(db.from("games").select("home_team,away_team").eq("game_id", game_id).single());
     if (action === "news") return json(await fetchNews([g!.away_team, g!.home_team]));

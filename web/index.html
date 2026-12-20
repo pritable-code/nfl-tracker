@@ -332,6 +332,15 @@ function betRole(b){
 const role=r=>[r,b=>betRole(b)===r],side=(n,v)=>[n,b=>b.side===v];
 const edge=b=>b.fair_line==null||b.line==null?null:Number(b.line)-Number(b.fair_line);
 const edgeBucket=(n,lo,hi)=>[n,b=>{const e=edge(b);return e!=null&&e>=lo&&e<hi}];
+// Schlusslinie (supabase/closing-lines.sql): +1 = besser als bei Kickoff bekommen, -1 = schlechter, 0 = gleich.
+// Erst die Punkte; bei gleicher Linie (oder Moneyline) entscheidet die Quote gegen die faire Schlussquote (CLV, auf 0,1 % gerundet).
+function beatClose(b){
+  if(b.close_time==null||b.close_price==null)return null;
+  const pts=b.clv_points==null?0:Number(b.clv_points);
+  if(pts)return Math.sign(pts);
+  return b.clv==null?0:Math.sign(Math.round(Number(b.clv)*1000));
+}
+const closeBucket=(n,v)=>[n,b=>beatClose(b)===v];
 const STAT_GROUPS=[
   ['Spread',b=>b.market==='spread',[role('Favorit'),role('Underdog'),role("Pick'em"),side('Heim','home'),side('Auswärts','away')]],
   ['Over/Under',b=>b.market==='total',[side('Over','over'),side('Under','under')]],
@@ -340,7 +349,22 @@ const STAT_GROUPS=[
   // Billy-Walters-Vorteil: Buchmacher-Linie minus eigene faire Linie (Spalte fair_line; fehlt sie, entfaellt die Gruppe)
   ['Spread mit fairer Linie',b=>b.market==='spread'&&b.fair_line!=null,[edgeBucket('Vorteil < 0',-Infinity,0),edgeBucket('Vorteil 0 bis 0,5',0,1),
     edgeBucket('Vorteil 1 bis 1,5',1,2),edgeBucket('Vorteil 2 bis 2,5',2,3),edgeBucket('Vorteil ab 3',3,Infinity)]],
+  // Linienbewegung: deine Linie/Quote gegen die bei Kickoff (nur Wetten mit Schlusslinie)
+  ['Gegen die Schlusslinie',b=>beatClose(b)!=null,[closeBucket('Besser als bei Kickoff',1),closeBucket('Gleich wie bei Kickoff',0),closeBucket('Schlechter als bei Kickoff',-1)]],
 ];
+// Durchschnitt der Linienbewegung fuer eine Liste von Wetten (nur Wetten mit Schlusslinie)
+function closeSummary(bets){
+  const c=bets.filter(b=>beatClose(b)!=null);if(!c.length)return null;
+  const pts=c.filter(b=>b.clv_points!=null),q=c.filter(b=>b.clv!=null);
+  return {n:c.length,better:c.filter(b=>beatClose(b)>0).length,worse:c.filter(b=>beatClose(b)<0).length,
+    pts:pts.length?pts.reduce((t,b)=>t+Number(b.clv_points),0)/pts.length:null,clv:q.length?q.reduce((t,b)=>t+Number(b.clv),0)/q.length:null};
+}
+function closeLine(b){
+  if(beatClose(b)==null)return '';
+  const pick=betLabel({...b,line:b.close_line}).replace(/^[^:]*: /,''),v=beatClose(b);
+  const bits=[b.clv_points!=null&&Number(b.clv_points)!==0?`${signed(Number(b.clv_points))} Pkt.`:null,b.clv!=null?`CLV ${pct(Number(b.clv))}`:null].filter(Boolean).join(' · ');
+  return `<div class="bet-meta">Bei Kickoff: ${esc(pick)} @ ${num(b.close_price,3)}${bits?` · <span class="${v>0?'good':v<0?'bad':''}">${esc(bits)}</span>`:''}</div>`;
+}
 // Text fuer die Analyse im Claude-Chat: Kennzahlen fuer den Zeitraum und Alltime, dazu jede Wette als Zeile
 function claudeText(bets,kind,key){
   const p=v=>v==null?'–':(v*100).toFixed(1)+' %',e=v=>(v>=0?'+':'')+v.toFixed(2)+' €';
@@ -351,8 +375,8 @@ function claudeText(bets,kind,key){
   const rows=[...bets].sort((a,b)=>a.games.kickoff.localeCompare(b.games.kickoff)).map(b=>{const g=b.games;
     const team=b.market==='tt_home'?g.home_team:b.market==='tt_away'?g.away_team:b.side==='home'?g.home_team:b.side==='away'?g.away_team:'';
     return [g.kickoff.slice(0,10),`${g.season}-W${g.week}`,`${g.away_team}@${g.home_team}`,MARKETS[b.market],team,b.side,b.line,b.price,b.stake,b.result||'offen',b.profit,
-      betRole(b),b.fair_line??'',g.home_score!=null?`${g.away_score}:${g.home_score}`:'',kind!=='all'&&periodKey(kind,b)===key?'ja':'',b.reason].map(cell).join(';')});
-  return `Analysiere meine NFL-Wetten (ps3838, Dezimalquoten, Mindesteinsatz 22 €, Start-Bankroll ${num(settings?.bankroll??2000,0)} €). Units = Gewinn geteilt durch Einsatz. Spread-Linie aus Sicht der gewetteten Seite (negativ = Favorit). faire_linie = meine eigene faire Linie für dieselbe Seite; Vorteil = Linie minus faire Linie in Punkten.
+      betRole(b),b.fair_line??'',b.close_line??'',b.close_price??'',b.clv_points??'',b.clv==null?'':(Number(b.clv)*100).toFixed(1),g.home_score!=null?`${g.away_score}:${g.home_score}`:'',kind!=='all'&&periodKey(kind,b)===key?'ja':'',b.reason].map(cell).join(';')});
+  return `Analysiere meine NFL-Wetten (ps3838, Dezimalquoten, Mindesteinsatz 22 €, Start-Bankroll ${num(settings?.bankroll??2000,0)} €). Units = Gewinn geteilt durch Einsatz. Spread-Linie aus Sicht der gewetteten Seite (negativ = Favorit). faire_linie = meine eigene faire Linie für dieselbe Seite; Vorteil = Linie minus faire Linie in Punkten. schlusslinie/schlussquote = Pinnacle bei Kickoff für meine Seite; clv_punkte = wie viele Punkte meine Linie besser (+) oder schlechter (−) war; clv_prozent = meine Quote gegen die faire Schlussquote ohne Marge (nur bei gleicher Linie).
 Bitte: Was funktioniert, was nicht, und was soll ich konkret ändern? Nenne bei jeder Aussage die Stichprobe und trenne Signal von Zufall. Vergleiche Trefferquote mit der nötigen Trefferquote.
 
 Zeitraum im Fokus: ${periodName(kind,key)}
@@ -364,7 +388,7 @@ ${scope.length?block(scope):'Keine Wetten.'}
 ${block(bets)}
 
 ## Alle Wetten
-datum;woche;spiel;markt;team;seite;linie;quote;einsatz;ergebnis;gewinn;rolle;faire_linie;endstand;im_fokus;notiz
+datum;woche;spiel;markt;team;seite;linie;quote;einsatz;ergebnis;gewinn;rolle;faire_linie;schlusslinie;schlussquote;clv_punkte;clv_prozent;endstand;im_fokus;notiz
 ${rows.join('\n')}`;
 }
 function groupRows(bets){
@@ -659,7 +683,7 @@ function betRow(b){
   return `<article class="bet">
     <div><div class="bet-match"><b>${esc(g.away_team)} @ ${esc(g.home_team)}</b> · W${g.week}${played(g)?` · Endstand ${g.away_score}:${g.home_score}`:` · ${when(g.kickoff)}`}</div>
       <div class="bet-pick">${esc(betLabel(b))} <span class="odds">@ ${num(b.price,3)}</span></div>
-      <div class="bet-meta">Einsatz ${eur(b.stake)}</div>${w?`<div class="bet-meta">Walters: ${esc(wText(w))}</div>`:''}</div>
+      <div class="bet-meta">Einsatz ${eur(b.stake)}</div>${closeLine(b)}${w?`<div class="bet-meta">Walters: ${esc(wText(w))}</div>`:''}</div>
     <div class="bet-r">${statusPill(b)}${amount}</div>
     ${b.reason?`<p class="bet-note">${esc(b.reason)}</p>`:''}
     <div class="bet-foot"><span>Erfasst ${when(b.placed_at)} · ${esc(b.source)}</span>
@@ -691,7 +715,7 @@ async function viewBets(id){
         <small class="hint" id="nblh"></small><small class="err" id="nble" hidden></small></div>
       <div class="fld" id="nbfw"><label class="lbl" for="nbf" id="nbfl">Deine faire Linie</label><input id="nbf" inputmode="decimal" enterkeyhint="next">
         <small class="hint" id="nbfh"></small><small class="err" id="nbfe" hidden></small></div>
-      <div class="two"><label class="fld"><span>Quote <i>dezimal</i></span><input id="nbp" inputmode="decimal" placeholder="z. B. 1,91" enterkeyhint="next"><small class="err" id="nbpe" hidden></small></label>
+      <div class="two"><label class="fld"><span>Quote <i>dezimal</i></span><input id="nbp" inputmode="decimal" placeholder="z. B. 1,91" enterkeyhint="next"><small class="hint" id="nbph" hidden></small><small class="err" id="nbpe" hidden></small></label>
         <label class="fld"><span>Einsatz <i>€</i></span><input id="nbst" inputmode="decimal" enterkeyhint="next"><small class="err" id="nbste" hidden></small></label></div>
       <label class="fld"><span>Notiz <i>optional</i></span><textarea id="nbr" rows="2" placeholder="Warum ist das eine gute Wette?"></textarea></label>
       <div class="preview" id="nbprev"></div>
@@ -736,7 +760,7 @@ async function viewBets(id){
   drawList();
   $('#bankEdit').onclick=()=>editBankroll(s.profit,stakeOf(openL));
   if($('#exp'))$('#exp').onclick=()=>{
-    const rows=list.map(b=>({placed_at:b.placed_at,season:b.games.season,week:b.games.week,away:b.games.away_team,home:b.games.home_team,market:b.market,side:b.side,line:b.line,fair_line:b.fair_line??null,price:b.price,stake:b.stake,result:b.result,profit:b.profit,source:b.source,reason:b.reason}));
+    const rows=list.map(b=>({placed_at:b.placed_at,season:b.games.season,week:b.games.week,away:b.games.away_team,home:b.games.home_team,market:b.market,side:b.side,line:b.line,fair_line:b.fair_line??null,price:b.price,close_line:b.close_line??null,close_price:b.close_price??null,clv_points:b.clv_points??null,clv:b.clv??null,stake:b.stake,result:b.result,profit:b.profit,source:b.source,reason:b.reason}));
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+csv(rows)],{type:'text/csv'}));a.download='nfl-bets.csv';a.click()};
   $('#refresh').onclick=e=>refresh(e.currentTarget);
   $('#mode').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.v===state.mode)return;state.mode=b.dataset.v;state.imp=null;render()};
@@ -871,6 +895,22 @@ function betForm(upcoming,nb){
       +`<p>${L.length>1?'Hauptlinie mit blauem Rand. ':''}Antippen übernimmt Tipp, Linie und Quote.</p>`;
   };
   const game=()=>upcoming.find(g=>g.game_id===nb.game);
+  // Echte Pinnacle-Quote (bei PSPS dieselbe) vorbefüllen, solange du Quote bzw. Linie nicht selbst geändert hast.
+  // Nutzt nur bereits geladene Quoten aus der Datenbank, kein neuer Abruf bei The Odds API.
+  const autofill=()=>{
+    const rows=cache[nb.game];if(!rows)return;
+    if(nb.price.trim()&&!nb.autoP)return;
+    const m=nb.market,L=oddsLines(rows,m);
+    const lineOf=r=>m==='h2h'?null:m==='spread'&&nb.side==='away'?-Number(r.line):Number(r.line);
+    const cur=parseNum(nb.line);
+    const r=m==='h2h'?L[0]:cur==null||nb.autoL?(cur!=null&&L.find(r=>lineOf(r)===cur))||L.find(r=>r.is_main!==false)||L[0]:L.find(r=>lineOf(r)===cur);
+    if(!r){if(nb.autoP){nb.price='';$('#nbp').value='';nb.autoP=false;nb.autoAt=null}return}
+    if(m!=='h2h'&&(cur==null||nb.autoL)){nb.line=String(lineOf(r)).replace('.',',');$('#nbl').value=nb.line;nb.autoL=true}
+    nb.price=String(Number(nb.side==='home'||nb.side==='over'?r.price_a:r.price_b)).replace('.',',');$('#nbp').value=nb.price;
+    nb.autoP=true;nb.autoAt=r.fetched_at;
+  };
+  const priceHint=()=>{const h=$('#nbph'),on=nb.autoP&&nb.autoAt&&nb.price.trim();h.hidden=!on;
+    h.textContent=on?`Pinnacle ${when(nb.autoAt)}${isStale({fetched_at:nb.autoAt})?' · älter als 30 Min.':''} · änderbar`:''};
   const check=()=>{
     const e={},line=parseNum(nb.line),price=parseNum(nb.price),stake=parseNum(nb.stake);
     if(nb.market!=='h2h'){
@@ -894,6 +934,7 @@ function betForm(upcoming,nb){
   const paint=()=>{
     if(!form.isConnected)return;
     const g=game(),m=nb.market;
+    autofill();
     $('#nbref').innerHTML=ref();
     $('#nbm').innerHTML=Object.keys(MARKETS).map(k=>`<button type="button" data-v="${k}" class="${k===m?'on':''}" aria-pressed="${k===m}">${k==='tt_home'?`TT ${esc(g.home_team)}<small>Heim</small>`:k==='tt_away'?`TT ${esc(g.away_team)}<small>Auswärts</small>`:MARKETS[k]}</button>`).join('');
     const sides=isTwo(m)?[['away',`${esc(g.away_team)}<small>Auswärts</small>`],['home',`${esc(g.home_team)}<small>Heim</small>`]]:[['over','Over<small>mehr Punkte</small>'],['under','Under<small>weniger Punkte</small>']];
@@ -916,6 +957,7 @@ function betForm(upcoming,nb){
       const show=touched.has(k)&&e[k]&&!(k==='line'&&nb.market==='h2h');
       $(inp).classList.toggle('inv',!!show);$(er).hidden=!show;$(er).textContent=show?e[k]:'';
     }
+    priceHint();
     const ok=!Object.keys(e).length;
     const html=ok?`<div class="pk">${esc(pickText(g,nb.market,nb.side,nb.market==='h2h'?null:line))} <span class="mut">@ ${num(price,3)}</span></div>
       <div class="row2"><span>${esc(g.away_team)} @ ${esc(g.home_team)} · ${when(g.kickoff)}</span></div>
@@ -934,16 +976,18 @@ function betForm(upcoming,nb){
   };
   $('#nbprev').onclick=e=>{const b=e.target.closest('#nbwu');if(!b)return;nb.stake=String(b.dataset.st).replace('.',',');$('#nbst').value=nb.stake;touched.add('stake');validate()};
   $('#nbl').value=nb.line;$('#nbp').value=nb.price;$('#nbst').value=nb.stake;$('#nbr').value=nb.note;$('#nbf').value=nb.fair;
-  $('#nbg').onchange=e=>{nb.game=e.target.value;ensure(nb.game);paint()};
+  const dropAuto=()=>{if(nb.autoL){nb.line='';$('#nbl').value='';nb.autoL=false}if(nb.autoP){nb.price='';$('#nbp').value='';nb.autoP=false}};
+  $('#nbg').onchange=e=>{nb.game=e.target.value;dropAuto();ensure(nb.game);paint()};
   $('#nbref').onclick=e=>{const b=e.target.closest('button');if(!b)return;
     if(b.id==='nbload')return run(b,async()=>{const r=await loadOdds(nb.game,true);paint();toast(`Quoten geladen${r.alt?`, ${r.alt} Nachbarlinien`:r.alt_error?`, Nachbarlinien nicht verfügbar (${r.alt_error})`:', keine Nachbarlinien geliefert'}. Credits übrig: ${r.remaining??'unbekannt'}`,!!r.alt_error)});
     if(!b.dataset.side)return;
     nb.side=b.dataset.side;
     if(b.dataset.line!==''){nb.line=b.dataset.line.replace('.',',');$('#nbl').value=nb.line;touched.add('line')}
-    nb.price=b.dataset.price.replace('.',',');$('#nbp').value=nb.price;touched.add('price');paint()};
+    nb.price=b.dataset.price.replace('.',',');$('#nbp').value=nb.price;touched.add('price');nb.autoP=true;nb.autoL=b.dataset.line!=='';paint()};
   $('#nbm').onclick=e=>{const b=e.target.closest('button');if(!b)return;const was=nb.market;nb.market=b.dataset.v;
     if(isTwo(was)!==isTwo(nb.market))nb.side=isTwo(nb.market)?'away':'over';
-    if(was!==nb.market&&(was==='spread'||nb.market==='spread'||isTwo(was)!==isTwo(nb.market))){nb.line='';$('#nbl').value='';touched.delete('line')}
+    if(was!==nb.market&&(was==='spread'||nb.market==='spread'||isTwo(was)!==isTwo(nb.market))){nb.line='';$('#nbl').value='';touched.delete('line');nb.autoL=false}
+    if(was!==nb.market)dropAuto();
     paint()};
   $('#nbs').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.v===nb.side)return;
     const v=parseNum(nb.line);
@@ -953,10 +997,13 @@ function betForm(upcoming,nb){
   $$('#nblw button[data-step]').forEach(b=>b.onclick=()=>{
     const v=parseNum(nb.line),base=nb.market==='total'?44.5:nb.market==='spread'?0:21.5;
     let n=v==null?base:v+Number(b.dataset.step);if(nb.market!=='spread')n=Math.max(.5,n);
-    nb.line=String(n).replace('.',',');$('#nbl').value=nb.line;touched.add('line');validate()});
-  $('#nbflip').onclick=()=>{const v=parseNum(nb.line);if(v==null)return;nb.line=String(-v).replace('.',',');$('#nbl').value=nb.line;validate()};
+    nb.line=String(n).replace('.',',');$('#nbl').value=nb.line;touched.add('line');nb.autoL=false;autofill();validate()});
+  $('#nbflip').onclick=()=>{const v=parseNum(nb.line);if(v==null)return;nb.line=String(-v).replace('.',',');$('#nbl').value=nb.line;nb.autoL=false;autofill();validate()};
   for(const [sel,k] of [['#nbl','line'],['#nbp','price'],['#nbst','stake'],['#nbr','note'],['#nbf','fair']]){
-    $(sel).oninput=e=>{nb[k]=e.target.value;validate()};
+    $(sel).oninput=e=>{nb[k]=e.target.value;
+      if(k==='price')nb.autoP=false;
+      if(k==='line'){nb.autoL=false;if(parseNum(nb.line)!=null)autofill();else if(nb.autoP){nb.price='';$('#nbp').value='';nb.autoP=false}}
+      validate()};
     $(sel).onblur=()=>{if(k!=='note'){touched.add(k);validate()}};
   }
   $('#nb').onsubmit=e=>{e.preventDefault();
@@ -965,7 +1012,7 @@ function betForm(upcoming,nb){
     run($('#nbsave'),async()=>{
       const id=await q(sb.rpc('place_manual_bet',{p_game:nb.game,p_market:nb.market,p_side:nb.side,p_line:nb.market==='h2h'?null:v.line,p_price:v.price,p_stake:v.stake,p_reason:nb.note.trim()||null}));
       if(nb.market==='spread'&&v.fair!=null)await q(sb.rpc('set_fair_line',{p_id:id,p_fair:v.fair}));
-      Object.assign(nb,{line:'',price:'',note:'',fair:''});
+      Object.assign(nb,{line:'',price:'',note:'',fair:'',autoP:false,autoL:false,autoAt:null});
       toast('✓ Wette gespeichert');await render()})};
   paint();ensure(nb.game);
 }
@@ -1005,7 +1052,8 @@ async function viewStats(id){
       ${done.length?'<div class="chart" id="chart"></div>':'<div class="empty">Noch keine Wette abgerechnet. Das passiert kurz nach Spielende.</div>'}</section>`:''}
     <section class="card"><div class="card-h"><div><h2>Nach Markt und Seite</h2><p class="mut sm">${esc(label)}</p></div></div>
       ${table(head,groupRows(sel).map(g=>row(g.name,g.bets,['total','grp','sub'][g.level])),al)}
-      <p class="mut sm" style="margin:12px 0 0">Treffer = Siege geteilt durch Siege plus Niederlagen (ohne Push). Nötig = Trefferquote, die du bei deinen Quoten für ±0 brauchst; grün, wenn du darüber liegst. Spread-Favorit = negative Linie auf deiner Seite. Bei wenigen Wetten ist das vor allem Zufall.</p></section>
+      <p class="mut sm" style="margin:12px 0 0">Treffer = Siege geteilt durch Siege plus Niederlagen (ohne Push). Nötig = Trefferquote, die du bei deinen Quoten für ±0 brauchst; grün, wenn du darüber liegst. Spread-Favorit = negative Linie auf deiner Seite. Bei wenigen Wetten ist das vor allem Zufall.</p>
+      ${closeNote(sel)}</section>
     ${waltersStats(sel,label)}
     <section class="card ai"><div class="card-h"><div><h2>Analyse mit Claude</h2><p class="mut sm">${esc(label)} · Kopiert Kennzahlen und alle Wetten als Text. Im Claude-Chat einfügen und fragen, wo du besser werden kannst.</p></div><button class="btn sm pri" id="copyClaude">Für Claude kopieren</button></div>
       <div id="copyOut"></div></section>
@@ -1034,6 +1082,12 @@ async function viewStats(id){
     const el=$('#chart'),draw=()=>el.isConnected&&drawChart(el,pts,start);
     draw();window.onresize=draw;
   }
+}
+// Linienbewegung im Zeitraum: wie oft du die Linie bei Kickoff geschlagen hast (langfristig der beste Hinweis auf echten Vorteil)
+function closeNote(bets){
+  const c=closeSummary(bets);
+  if(!c)return '<p class="mut sm" style="margin:8px 0 0">Gegen die Schlusslinie: noch keine Wette mit Linie bei Kickoff. Die holt der Tracker automatisch kurz vor Kickoff, wenn die Wette dann schon erfasst ist.</p>';
+  return `<p class="sm" style="margin:8px 0 0"><b>Gegen die Schlusslinie:</b> ${c.n} Wetten, ${c.better} besser, ${c.worse} schlechter als bei Kickoff${c.pts==null?'':` · Ø <span class="${cls(c.pts)}">${signed(Number(c.pts.toFixed(2)))} Pkt.</span>`}${c.clv==null?'':` · Ø CLV <span class="${cls(c.clv)}">${pct(c.clv)}</span> (gleiche Linie)`}</p>`;
 }
 // Trefferquote und Gewinn nach Walters-Empfehlung und nach Punkte-Differenz (nur Spread-Wetten mit fairer Linie).
 function waltersStats(bets,label){
