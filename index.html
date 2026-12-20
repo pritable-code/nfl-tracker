@@ -363,7 +363,7 @@ function closeLine(b){
   if(beatClose(b)==null)return '';
   const pick=betLabel({...b,line:b.close_line}).replace(/^[^:]*: /,''),v=beatClose(b);
   const bits=[b.clv_points!=null&&Number(b.clv_points)!==0?`${signed(Number(b.clv_points))} Pkt.`:null,b.clv!=null?`CLV ${pct(Number(b.clv))}`:null].filter(Boolean).join(' · ');
-  return `<div class="bet-meta">Bei Kickoff: ${esc(pick)} @ ${num(b.close_price,3)}${bits?` · <span class="${v>0?'good':v<0?'bad':''}">${esc(bits)}</span>`:''}</div>`;
+  return `<div class="bet-meta">Bei Kickoff: ${esc(pick)} @ ${odd(b.close_price)}${bits?` · <span class="${v>0?'good':v<0?'bad':''}">${esc(bits)}</span>`:''}</div>`;
 }
 // Text fuer die Analyse im Claude-Chat: Kennzahlen fuer den Zeitraum und Alltime, dazu jede Wette als Zeile
 function claudeText(bets,kind,key){
@@ -464,7 +464,9 @@ const num=(v,d=2)=>v==null||isNaN(v)?'–':Number(v).toLocaleString('de-DE',{max
 const signed=v=>v==null||isNaN(v)?'–':(v>0?'+':'')+num(v);
 const pct=v=>v==null?'–':(v>0?'+':'')+num(v*100,1)+' %';
 const eur=v=>v==null?'–':Number(v).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2}).replace('-','−')+' €';
-const odd=v=>v==null?'–':Number(v).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:3});
+// Quoten immer mit drei Nachkommastellen, z. B. 1,930
+const odd=v=>v==null||isNaN(v)?'–':Number(v).toLocaleString('de-DE',{minimumFractionDigits:3,maximumFractionDigits:3});
+const oddIn=v=>v==null||v===''||isNaN(v)?'':Number(v).toFixed(3).replace('.',',');
 const seur=v=>v==null?'–':(v>0?'+':'')+eur(v);
 const cls=v=>v>0?'good':v<0?'bad':'';
 const when=v=>v?new Date(v).toLocaleString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'–';
@@ -524,7 +526,7 @@ function editBet(b){
     <div class="two"><button type="button" class="btn" id="ebNo">Abbrechen</button><button class="btn pri" id="ebOk">Speichern</button></div></form>`;
   document.body.append(d);
   const $d=x=>d.querySelector(x),err=$d('#ebErr');
-  $d('#ebSt').value=fmt(b.stake);$d('#ebP').value=fmt(b.price);
+  $d('#ebSt').value=fmt(b.stake);$d('#ebP').value=oddIn(b.price);
   if(!h2h)$d('#ebL').value=fmt(b.line);
   if(wal)$d('#ebF').value=fmt(b.fair_line);
   if(!ps)$d('#ebR').value=b.reason||'';
@@ -682,7 +684,7 @@ function betRow(b){
     :`<span class="amt ${cls(Number(b.profit))}">${seur(Number(b.profit))}</span>`;
   return `<article class="bet">
     <div><div class="bet-match"><b>${esc(g.away_team)} @ ${esc(g.home_team)}</b> · W${g.week}${played(g)?` · Endstand ${g.away_score}:${g.home_score}`:` · ${when(g.kickoff)}`}</div>
-      <div class="bet-pick">${esc(betLabel(b))} <span class="odds">@ ${num(b.price,3)}</span></div>
+      <div class="bet-pick">${esc(betLabel(b))} <span class="odds">@ ${odd(b.price)}</span></div>
       <div class="bet-meta">Einsatz ${eur(b.stake)}</div>${closeLine(b)}${w?`<div class="bet-meta">Walters: ${esc(wText(w))}</div>`:''}</div>
     <div class="bet-r">${statusPill(b)}${amount}</div>
     ${b.reason?`<p class="bet-note">${esc(b.reason)}</p>`:''}
@@ -906,7 +908,7 @@ function betForm(upcoming,nb){
     const r=m==='h2h'?L[0]:cur==null||nb.autoL?(cur!=null&&L.find(r=>lineOf(r)===cur))||L.find(r=>r.is_main!==false)||L[0]:L.find(r=>lineOf(r)===cur);
     if(!r){if(nb.autoP){nb.price='';$('#nbp').value='';nb.autoP=false;nb.autoAt=null}return}
     if(m!=='h2h'&&(cur==null||nb.autoL)){nb.line=String(lineOf(r)).replace('.',',');$('#nbl').value=nb.line;nb.autoL=true}
-    nb.price=String(Number(nb.side==='home'||nb.side==='over'?r.price_a:r.price_b)).replace('.',',');$('#nbp').value=nb.price;
+    nb.price=oddIn(nb.side==='home'||nb.side==='over'?r.price_a:r.price_b);$('#nbp').value=nb.price;
     nb.autoP=true;nb.autoAt=r.fetched_at;
   };
   const priceHint=()=>{const h=$('#nbph'),on=nb.autoP&&nb.autoAt&&nb.price.trim();h.hidden=!on;
@@ -959,7 +961,7 @@ function betForm(upcoming,nb){
     }
     priceHint();
     const ok=!Object.keys(e).length;
-    const html=ok?`<div class="pk">${esc(pickText(g,nb.market,nb.side,nb.market==='h2h'?null:line))} <span class="mut">@ ${num(price,3)}</span></div>
+    const html=ok?`<div class="pk">${esc(pickText(g,nb.market,nb.side,nb.market==='h2h'?null:line))} <span class="mut">@ ${odd(price)}</span></div>
       <div class="row2"><span>${esc(g.away_team)} @ ${esc(g.home_team)} · ${when(g.kickoff)}</span></div>
       <div class="row2"><span>Einsatz ${eur(stake)}</span><span>Gewinn bei Treffer <b class="good">${seur((price-1)*stake)}</b></span></div>${wPreview(line,fair,price,stake)}`
       :`<span class="mut">Vorschau: ${nb.market==='h2h'?'Quote':'Linie und Quote'} eingeben, dann siehst du hier deine Wette und den möglichen Gewinn.</span>`;
@@ -983,7 +985,7 @@ function betForm(upcoming,nb){
     if(!b.dataset.side)return;
     nb.side=b.dataset.side;
     if(b.dataset.line!==''){nb.line=b.dataset.line.replace('.',',');$('#nbl').value=nb.line;touched.add('line')}
-    nb.price=b.dataset.price.replace('.',',');$('#nbp').value=nb.price;touched.add('price');nb.autoP=true;nb.autoL=b.dataset.line!=='';paint()};
+    nb.price=oddIn(b.dataset.price);$('#nbp').value=nb.price;touched.add('price');nb.autoP=true;nb.autoL=b.dataset.line!=='';paint()};
   $('#nbm').onclick=e=>{const b=e.target.closest('button');if(!b)return;const was=nb.market;nb.market=b.dataset.v;
     if(isTwo(was)!==isTwo(nb.market))nb.side=isTwo(nb.market)?'away':'over';
     if(was!==nb.market&&(was==='spread'||nb.market==='spread'||isTwo(was)!==isTwo(nb.market))){nb.line='';$('#nbl').value='';touched.delete('line');nb.autoL=false}
@@ -1223,7 +1225,7 @@ async function viewGame(id){
       <div class="tm">${logo(H,'',112)}<b>${esc(H)}</b><span>${esc(teamName(H))}</span></div></div>
     <div class="hero-meta">${when(g.kickoff)} · ${weekName(g.season,g.week)}${g.location==='Neutral'?' · neutraler Ort':''}</div>
     ${open?`<div class="hero-act"><a class="btn pri" href="#bets/${encodeURIComponent(g.game_id)}">${ICON.plus} Wette erfassen</a></div>`:''}
-    ${myBets.length?`<div class="mine"><h3 style="margin-top:0">Deine Wetten</h3>${myBets.map(b=>`<div><span>${esc(betLabel(b))} @ ${num(b.price,3)} · ${eur(b.stake)}</span>${statusPill(b)}</div>`).join('')}</div>`:''}
+    ${myBets.length?`<div class="mine"><h3 style="margin-top:0">Deine Wetten</h3>${myBets.map(b=>`<div><span>${esc(betLabel(b))} @ ${odd(b.price)} · ${eur(b.stake)}</span>${statusPill(b)}</div>`).join('')}</div>`:''}
   </section>
   <div class="tabbar" role="tablist">${TABS.map(([k,l])=>`<button role="tab" data-t="${k}" class="${k===state.tab?'on':''}" aria-selected="${k===state.tab}">${l}</button>`).join('')}</div>
   <section class="card" data-p="market" id="market"></section>
@@ -1265,10 +1267,10 @@ function marketBox(g,latest,open,snapshot,odds=[]){
       const lines=m==='h2h'||m==='total'?[o]:oddsLines(odds,m,open?null:g.kickoff);
       const price=(s,r=o)=>s==='home'||s==='over'?r.price_a:r.price_b;
       const label=(s,r=o)=>m==='h2h'?(s==='home'?H:A):m==='spread'?`${s==='home'?H:A} ${signed(s==='home'?Number(r.line):-r.line)}`:`${s==='over'?'Over':'Under'} ${num(r.line)}`;
-      const chips=!open?sides.map(s=>`<div class="chip" style="cursor:default"><span>${esc(label(s))}</span><span class="pr">${num(price(s),3)}</span></div>`).join('')
-        :stale?(m.startsWith('tt_')?manualBtns(m,sides):sides.map(s=>`<div class="chip" style="cursor:default;opacity:.6"><span>${esc(label(s))}</span><span class="pr">${num(price(s),3)}</span></div>`).join(''))
+      const chips=!open?sides.map(s=>`<div class="chip" style="cursor:default"><span>${esc(label(s))}</span><span class="pr">${odd(price(s))}</span></div>`).join('')
+        :stale?(m.startsWith('tt_')?manualBtns(m,sides):sides.map(s=>`<div class="chip" style="cursor:default;opacity:.6"><span>${esc(label(s))}</span><span class="pr">${odd(price(s))}</span></div>`).join(''))
         :lines.map(r=>sides.map(s=>isStale(r)?`<div class="chip ${r===o&&lines.length>1?'main':''}" style="cursor:default;opacity:.6"><span>${esc(label(s,r))}</span><span class="pr">${odd(price(s,r))}</span></div>`
-          :`<button class="chip ${r===o&&lines.length>1?'main':''}" data-m="${m}" data-s="${s}" data-id="${r.id}" data-label="${esc(label(s,r)+' @ '+num(price(s,r),3))}"><span>${esc(label(s,r))}</span><span class="pr">${odd(price(s,r))}</span></button>`).join('')).join('');
+          :`<button class="chip ${r===o&&lines.length>1?'main':''}" data-m="${m}" data-s="${s}" data-id="${r.id}" data-label="${esc(label(s,r)+' @ '+odd(price(s,r)))}"><span>${esc(label(s,r))}</span><span class="pr">${odd(price(s,r))}</span></button>`).join('')).join('');
       return `<div class="mkt"><div class="mkt-h"><b>${esc(name)}</b><span class="mut sm">${when(o.fetched_at)}${stale&&open?' <span class="pill warn">veraltet</span>':''}</span></div>
         ${lines.length>1?'<div class="mut sm">3 Linien, Hauptlinie mit blauem Rand</div>':''}<div class="chips ${lines.length>1?'lines':''}">${chips}</div></div>`;
     }).join('');
