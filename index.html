@@ -146,6 +146,11 @@ input.inv{border-color:var(--bad);box-shadow:0 0 0 3px var(--bad-weak)}
 .bet-live{font-size:13px;font-weight:650;color:var(--ink2);margin-top:2px}
 .bet-live .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--bad);margin-right:5px;vertical-align:1px;animation:blink 1.6s infinite}
 @keyframes blink{50%{opacity:.25}}
+.pill.live{background:var(--bad-weak);color:var(--bad)}
+.pill.live .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;animation:blink 1.6s infinite}
+.mine .bet-live{display:block;padding:0;margin-top:1px;font-size:13px}
+.mine .pill{flex-shrink:0;align-self:flex-start}
+.mine #mineList{display:block;padding:0}
 .bet-r{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
 .amt{font-size:17px;font-weight:750}
 .amt small{display:block;font-size:11.5px;font-weight:500;color:var(--mut)}
@@ -681,12 +686,27 @@ const stakeOf=l=>l.reduce((t,b)=>t+Number(b.stake),0);
 // Nur für offene Wetten, deren Spiel läuft; aktualisiert sich jede Minute, solange die Wetten-Seite offen ist.
 const LIVE_ABBR={LA:'LAR',WAS:'WSH',OAK:'LV',SD:'LAC',STL:'LAR'};
 const liveAbbr=t=>LIVE_ABBR[t]||t;
-const isLive=b=>!b.result&&b.games.kickoff&&Date.parse(b.games.kickoff)<=Date.now()&&Date.parse(b.games.kickoff)>Date.now()-8*36e5;
+const isRunning=g=>!!g.kickoff&&Date.parse(g.kickoff)<=Date.now()&&Date.parse(g.kickoff)>Date.now()-8*36e5;
+const isLive=b=>!b.result&&isRunning(b.games);
 let liveTimer=null;
-async function fetchLive(bets){
+// Live-Stände für laufende Spiele laden und jede Minute auffrischen, bis die Ansicht wechselt
+function startLive(id,games,apply){
+  clearTimeout(liveTimer);
+  const tick=async()=>{
+    const running=games.filter(isRunning);
+    if(id!==rid||!running.length)return;
+    let live=null;
+    try{live=await fetchLive(running)}catch(e){console.warn('Live-Scores:',e.message)}
+    if(id!==rid)return;
+    if(live)apply(live);
+    liveTimer=setTimeout(tick,60e3)};
+  tick()}
+const liveBadge=x=>x.state==='in'?`<span class="pill live"><span class="dot"></span>${esc(x.detail)}</span>`
+  :x.state==='post'?'<span class="pill">Final, Abrechnung folgt</span>':'';
+async function fetchLive(games){
   // ESPN zählt Tage nach US-Ostküstenzeit: den Tag jedes laufenden Spiels abfragen
   const day=v=>new Date(v).toLocaleDateString('en-CA',{timeZone:'America/New_York'}).replace(/-/g,'');
-  const days=[...new Set(bets.map(b=>day(b.games.kickoff)))],out={};
+  const days=[...new Set(games.map(g=>day(g.kickoff)))],out={};
   await Promise.all(days.map(async d=>{
     const r=await fetch(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=${d}`);
     if(!r.ok)throw new Error(`ESPN ${r.status}`);
@@ -808,15 +828,7 @@ async function viewBets(id){
   $$('select[data-f]').forEach(x=>x.onchange=()=>{f[x.dataset.f]=x.value;x.classList.toggle('set',!!x.value);drawList()});
   drawList();
   // Live-Scores laden und jede Minute auffrischen, bis die Seite gewechselt wird oder kein Spiel mehr läuft
-  clearTimeout(liveTimer);
-  const tick=async()=>{
-    const running=bets.filter(isLive);
-    if(id!==rid||!running.length)return;
-    try{live=await fetchLive(running)}catch(e){console.warn('Live-Scores:',e.message);live=null}
-    if(id!==rid)return;
-    drawList();
-    liveTimer=setTimeout(tick,60e3)};
-  tick();
+  startLive(id,bets.filter(isLive).map(b=>b.games),l=>{live=l;drawList()});
   $('#bankEdit').onclick=()=>editBankroll(s.profit,stakeOf(openL));
   if($('#exp'))$('#exp').onclick=()=>{
     const rows=list.map(b=>({placed_at:b.placed_at,season:b.games.season,week:b.games.week,away:b.games.away_team,home:b.games.home_team,market:b.market,side:b.side,line:b.line,fair_line:b.fair_line??null,price:b.price,close_line:b.close_line??null,close_price:b.close_price??null,clv_points:b.clv_points??null,clv:b.clv??null,stake:b.stake,result:b.result,profit:b.profit,source:b.source,reason:b.reason}));
@@ -1219,10 +1231,10 @@ async function viewGames(id){
   const S=state.season,days=[...new Set(games.map(g=>g.kickoff?dayName(g.kickoff):'Termin offen'))];
   const card=g=>{const p=played(g),live=!p&&g.kickoff&&new Date(g.kickoff)<=new Date();
     const lostA=p&&g.away_score<g.home_score,lostH=p&&g.home_score<g.away_score;
-    return `<a class="gcard" href="#games/${encodeURIComponent(g.game_id)}">
-      <div class="trow ${lostA?'lost':''}"><span>${teamCell(g.away_team)}</span><span class="score">${p?g.away_score:''}</span></div>
-      <div class="trow ${lostH?'lost':''}"><span>${teamCell(g.home_team)}</span><span class="score">${p?g.home_score:''}</span></div>
-      <div class="gfoot"><span>${p?'Final':live?'<span class="pill warn">◷ Läuft</span>':g.kickoff?clock(g.kickoff)+' Uhr':'–'}${g.location==='Neutral'?' · neutral':''}</span>
+    return `<a class="gcard" href="#games/${encodeURIComponent(g.game_id)}" data-g="${esc(g.game_id)}">
+      <div class="trow ${lostA?'lost':''}"><span>${teamCell(g.away_team)}</span><span class="score" data-s="away">${p?g.away_score:''}</span></div>
+      <div class="trow ${lostH?'lost':''}"><span>${teamCell(g.home_team)}</span><span class="score" data-s="home">${p?g.home_score:''}</span></div>
+      <div class="gfoot"><span data-st>${p?'Final':live?'<span class="pill warn">◷ Läuft</span>':g.kickoff?clock(g.kickoff)+' Uhr':'–'}${g.location==='Neutral'?' · neutral':''}</span>
         ${count[g.game_id]?`<span class="pill open">${count[g.game_id]} Wette${count[g.game_id]>1?'n':''}</span>`:''}</div></a>`};
   app.innerHTML=`<h1>Spiele</h1>
     <div class="weekbar"><button class="btn" id="prev" aria-label="Vorige Woche">‹</button>
@@ -1236,6 +1248,11 @@ async function viewGames(id){
   $('#next').onclick=()=>go(S,state.week+1);
   $('#wk').onchange=e=>go(S,Number(e.target.value));
   $('#ss').onchange=e=>{const s=Number(e.target.value);go(s,Math.min(state.week,lastWeek(s)))};
+  startLive(id,games.filter(g=>!played(g)),live=>{for(const g of games){const x=!played(g)&&liveOf(live,g),el=x&&x.state!=='pre'&&document.querySelector(`a.gcard[data-g="${CSS.escape(g.game_id)}"]`);
+    if(!el)continue;
+    el.querySelector('[data-s="away"]').textContent=x.away;el.querySelector('[data-s="home"]').textContent=x.home;
+    el.querySelectorAll('.trow')[0].classList.toggle('lost',x.state==='post'&&x.away<x.home);el.querySelectorAll('.trow')[1].classList.toggle('lost',x.state==='post'&&x.home<x.away);
+    el.querySelector('[data-st]').innerHTML=liveBadge(x)}});
 }
 
 async function viewGame(id){
@@ -1278,11 +1295,11 @@ async function viewGame(id){
   app.innerHTML=`<a class="back" href="#games">‹ ${weekName(g.season,g.week)} · ${g.season}</a>
   <section class="card">
     <div class="hero"><div class="tm">${logo(A,'',112)}<b>${esc(A)}</b><span>${esc(teamName(A))}</span></div>
-      <div class="mid">${p?`${g.away_score}:${g.home_score}<small>Endstand</small>`:'@'}</div>
+      <div class="mid" id="heroMid">${p?`${g.away_score}:${g.home_score}<small>Endstand</small>`:'@'}</div>
       <div class="tm">${logo(H,'',112)}<b>${esc(H)}</b><span>${esc(teamName(H))}</span></div></div>
     <div class="hero-meta">${when(g.kickoff)} · ${weekName(g.season,g.week)}${g.location==='Neutral'?' · neutraler Ort':''}</div>
     ${open?`<div class="hero-act"><a class="btn pri" href="#bets/${encodeURIComponent(g.game_id)}">${ICON.plus} Wette erfassen</a></div>`:''}
-    ${myBets.length?`<div class="mine"><h3 style="margin-top:0">Deine Wetten</h3>${myBets.map(b=>`<div><span>${esc(betLabel(b))} @ ${odd(b.price)} · ${eur(b.stake)}</span>${statusPill(b)}</div>`).join('')}</div>`:''}
+    ${myBets.length?`<div class="mine"><h3 style="margin-top:0">Deine Wetten</h3><div id="mineList"></div></div>`:''}
   </section>
   <div class="tabbar" role="tablist">${TABS.map(([k,l])=>`<button role="tab" data-t="${k}" class="${k===state.tab?'on':''}" aria-selected="${k===state.tab}">${l}</button>`).join('')}</div>
   <section class="card" data-p="market" id="market"></section>
@@ -1297,6 +1314,11 @@ async function viewGame(id){
   <section class="card news" data-p="news"><div class="card-h"><div><h2>Staff & News</h2><p class="mut sm">${news.length?'Stand '+when(news.map(n=>n.fetched_at).sort().at(-1)):'Noch nicht geladen'}</p></div><button class="btn sm" id="news">${ICON.refresh} Aktualisieren</button></div>
     ${coach(A)}${coach(H)}
     ${news.map(n=>`<p><span class="pill">${esc(n.team)}</span> <a href="${esc(n.url.startsWith('https://')?n.url:'#')}" target="_blank" rel="noopener">${esc(n.headline)}</a> <span class="mut sm">${when(n.published)}</span></p>`).join('')||'<p class="mut">Keine passenden Meldungen gespeichert.</p>'}</section>`;
+  const drawMine=live=>{if($('#mineList'))$('#mineList').innerHTML=myBets.map(b=>`<div><span>${esc(betLabel(b))} @ ${odd(b.price)} · ${eur(b.stake)}${liveLine(b,live)}</span>${statusPill(b)}</div>`).join('')};
+  drawMine(null);
+  if(!p)startLive(id,[g],live=>{const x=liveOf(live,g);
+    if(x&&x.state!=='pre'&&!isNaN(x.home)&&!isNaN(x.away))$('#heroMid').innerHTML=`${x.away}:${x.home}<small>${liveBadge(x)}</small>`;
+    drawMine(live)});
   const showTab=()=>{$$('[data-p]').forEach(s=>s.hidden=s.dataset.p!==state.tab);$$('.tabbar button').forEach(b=>{b.classList.toggle('on',b.dataset.t===state.tab);b.setAttribute('aria-selected',b.dataset.t===state.tab)})};
   $$('.tabbar button').forEach(b=>b.onclick=()=>{state.tab=b.dataset.t;showTab()});
   showTab();
