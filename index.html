@@ -479,7 +479,15 @@ const seur=v=>v==null?'–':(v>0?'+':'')+eur(v);
 const cls=v=>v>0?'good':v<0?'bad':'';
 const when=v=>v?new Date(v).toLocaleString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'–';
 const clock=v=>new Date(v).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
-const dayName=v=>new Date(v).toLocaleDateString('de-DE',{weekday:'long',day:'2-digit',month:'2-digit'});
+// Spieltag nach US-Ostküste: Thursday Night bleibt Donnerstag, auch wenn in Deutschland schon Freitag ist
+const US='America/New_York';
+const dayName=v=>new Date(v).toLocaleDateString('de-DE',{weekday:'long',day:'2-digit',month:'2-digit',timeZone:US});
+const weekday=(v,timeZone)=>new Date(v).toLocaleDateString('de-DE',{weekday:'short',timeZone}).replace('.','');
+// Ortszeit des Nutzers, mit Wochentag, wenn er vom US-Spieltag abweicht
+const localClock=v=>`${weekday(v)===weekday(v,US)?'':weekday(v)+' '}${clock(v)} Uhr`;
+// Thursday, Sunday und Monday Night: Kickoff ab 19 Uhr US-Ostküstenzeit
+const primeTime=v=>Number(new Date(v).toLocaleString('en-US',{hour:'numeric',hourCycle:'h23',timeZone:US}))<19?''
+  :{Do:'Thursday Night',So:'Sunday Night',Mo:'Monday Night'}[weekday(v,US)]||'';
 const parseNum=v=>{v=String(v??'').trim().replace(/\s/g,'').replace(',','.').replace('−','-');return v===''||isNaN(Number(v))?null:Number(v)};
 const table=(head,rows,align='')=>`<div class="tbl"><table><thead><tr>${head.map((h,i)=>`<th class="${align[i]==='r'?'r':''}">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr class="${r.cls||''}">${r.map((c,i)=>`<td class="${align[i]==='r'?'r':''}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 const kpi=(label,value,sub,c='')=>`<div class="kpi"><small>${label}</small><b class="${c}">${value}</b>${sub?`<span>${sub}</span>`:''}</div>`;
@@ -1238,20 +1246,23 @@ async function viewGames(id){
   const mine=ids.length?await q(sb.from('bets').select('game_id').in('game_id',ids)):[];
   if(id!==rid)return;
   const count={};for(const b of mine)count[b.game_id]=(count[b.game_id]||0)+1;
-  const S=state.season,days=[...new Set(games.map(g=>g.kickoff?dayName(g.kickoff):'Termin offen'))];
+  const S=state.season,dayOf=g=>g.kickoff?dayName(g.kickoff):'Termin offen',days=[...new Set(games.map(dayOf))];
+  const night=g=>g.kickoff?primeTime(g.kickoff):'';
+  // Nur Abendspiele an dem Tag: Name in die Überschrift, sonst auf die Karte
+  const dayNight=d=>{const l=games.filter(g=>dayOf(g)===d);return l.every(night)?night(l[0]):''};
   const card=g=>{const p=played(g),live=!p&&g.kickoff&&new Date(g.kickoff)<=new Date();
     const lostA=p&&g.away_score<g.home_score,lostH=p&&g.home_score<g.away_score;
     return `<a class="gcard" href="#games/${encodeURIComponent(g.game_id)}" data-g="${esc(g.game_id)}">
       <div class="trow ${lostA?'lost':''}"><span>${teamCell(g.away_team)}</span><span class="score" data-s="away">${p?g.away_score:''}</span></div>
       <div class="trow ${lostH?'lost':''}"><span>${teamCell(g.home_team)}</span><span class="score" data-s="home">${p?g.home_score:''}</span></div>
-      <div class="gfoot"><span data-st>${p?'Final':live?'<span class="pill warn">◷ Läuft</span>':g.kickoff?clock(g.kickoff)+' Uhr':'–'}${g.location==='Neutral'?' · neutral':''}</span>
+      <div class="gfoot"><span data-st>${p?'Final':live?'<span class="pill warn">◷ Läuft</span>':g.kickoff?localClock(g.kickoff):'–'}${night(g)&&!dayNight(dayOf(g))?` · <span style="white-space:nowrap">${night(g)}</span>`:''}${g.location==='Neutral'?' · neutral':''}</span>
         ${count[g.game_id]?`<span class="pill open">${count[g.game_id]} Wette${count[g.game_id]>1?'n':''}</span>`:''}</div></a>`};
   app.innerHTML=`<h1>Spiele</h1>
     <div class="weekbar"><button class="btn" id="prev" aria-label="Vorige Woche">‹</button>
       <div class="mid"><select id="wk" aria-label="Woche">${Array.from({length:lastWeek(S)},(_,i)=>i+1).map(w=>`<option value="${w}" ${w===state.week?'selected':''}>${weekName(S,w)}</option>`).join('')}</select>
         <select id="ss" aria-label="Saison">${Array.from({length:state.maxSeason-1998},(_,i)=>state.maxSeason-i).map(s=>`<option ${s===S?'selected':''}>${s}</option>`).join('')}</select></div>
       <button class="btn" id="next" aria-label="Nächste Woche">›</button></div>
-    ${games.length?days.map(d=>`<div class="day">${d}</div><div class="games">${games.filter(g=>(g.kickoff?dayName(g.kickoff):'Termin offen')===d).map(card).join('')}</div>`).join('')
+    ${games.length?days.map(d=>`<div class="day">${d}${dayNight(d)?' · '+dayNight(d):''}</div><div class="games">${games.filter(g=>dayOf(g)===d).map(card).join('')}</div>`).join('')
       :'<div class="card empty" style="margin-top:14px"><b>Keine Spiele in dieser Woche</b>Wähle oben eine andere Woche.</div>'}`;
   const go=(s,w)=>{if(w<1){if(s<=1999)return;s--;w=lastWeek(s)}if(w>lastWeek(s)){if(s>=state.maxSeason)return;s++;w=1}state.season=s;state.week=w;render()};
   $('#prev').onclick=()=>go(S,state.week-1);
