@@ -380,7 +380,7 @@ function claudeText(bets,kind,key){
   const block=l=>groupRows(l).map(g=>(g.level===2?'  ':'')+line(g.name,g.bets)).join('\n');
   const scope=bets.filter(b=>periodKey(kind,b)===key);
   const cell=v=>String(v??'').replace(/[;\r\n]+/g,' ').trim();
-  const rows=[...bets].sort((a,b)=>a.games.kickoff.localeCompare(b.games.kickoff)).map(b=>{const g=b.games;
+  const rows=[...bets].sort(byGame).map(b=>{const g=b.games;
     const team=b.market==='tt_home'?g.home_team:b.market==='tt_away'?g.away_team:b.side==='home'?g.home_team:b.side==='away'?g.away_team:'';
     return [g.kickoff.slice(0,10),`${g.season}-W${g.week}`,`${g.away_team}@${g.home_team}`,MARKETS[b.market],team,b.side,b.line,b.price,b.stake,b.result||'offen',b.profit,
       betRole(b),b.fair_line??'',b.close_line??'',b.close_price??'',b.clv_points??'',b.clv==null?'':(Number(b.clv)*100).toFixed(1),g.home_score!=null?`${g.away_score}:${g.home_score}`:'',kind!=='all'&&periodKey(kind,b)===key?'ja':'',b.reason].map(cell).join(';')});
@@ -679,6 +679,14 @@ const betLabel=b=>{const g=b.games,side=sideName(b.side,g);
   const m=b.market==='tt_home'?'TT '+g.home_team:b.market==='tt_away'?'TT '+g.away_team:MARKETS[b.market];
   return `${m}: ${side}${b.line==null?'':' '+(b.market==='spread'?signed(Number(b.line)):num(b.line))}`};
 const loadBets=()=>all(()=>sb.from('bets').select('*,games(*)').order('placed_at',{ascending:false}).order('id'));
+// Übliche NFL-Reihenfolge: nach Kickoff, bei gleicher Uhrzeit nach Heimteam-Kürzel; Wetten auf dasselbe Spiel in Erfassungsreihenfolge
+const byGame=(a,b)=>a.games.kickoff.localeCompare(b.games.kickoff)||a.games.home_team.localeCompare(b.games.home_team)||String(a.placed_at).localeCompare(String(b.placed_at));
+// Wetten je Woche, neueste Woche zuerst, innerhalb der Woche chronologisch
+function betWeeks(bets){
+  const m=new Map();
+  for(const b of [...bets].sort(byGame)){const k=b.games.season*100+b.games.week;m.has(k)?m.get(k).push(b):m.set(k,[b])}
+  return [...m].sort((a,b)=>b[0]-a[0]).map(x=>x[1]);
+}
 const settled=l=>l.filter(b=>b.result);
 const stakeOf=l=>l.reduce((t,b)=>t+Number(b.stake),0);
 
@@ -763,7 +771,7 @@ function betRow(b,live){
 async function viewBets(id){
   if(state.arg)state.mode='manual';
   const soon=new Date(Date.now()+21*864e5).toISOString();
-  const [bets,upcoming]=await Promise.all([loadBets(),all(()=>sb.from('games').select('*').gt('kickoff',new Date().toISOString()).lt('kickoff',soon).order('kickoff').order('game_id')),loadMargins()]);
+  const [bets,upcoming]=await Promise.all([loadBets(),all(()=>sb.from('games').select('*').gt('kickoff',new Date().toISOString()).lt('kickoff',soon).order('kickoff').order('home_team')),loadMargins()]);
   if(id!==rid)return;
   const s=summary(bets),openL=bets.filter(b=>!b.result);
   const nb=state.nb||(state.nb={game:'',market:'spread',side:'away',line:'',price:'',stake:String(Math.max(MIN_STAKE,Number(settings.stake))).replace('.',','),note:'',fair:''});
@@ -817,10 +825,11 @@ async function viewBets(id){
   // Liste mit Filtern (ohne das Formular neu zu zeichnen)
   let list=[],live=null;
   const drawList=()=>{
-    list=bets.filter(b=>(!f.status||(f.status==='open'?!b.result:b.result===f.status))&&(!f.market||b.market===f.market)
-      &&(!f.team||[b.games.home_team,b.games.away_team].includes(f.team))&&(!f.week||`${b.games.season} W${b.games.week}`===f.week));
+    const weeks=betWeeks(bets.filter(b=>(!f.status||(f.status==='open'?!b.result:b.result===f.status))&&(!f.market||b.market===f.market)
+      &&(!f.team||[b.games.home_team,b.games.away_team].includes(f.team))&&(!f.week||`${b.games.season} W${b.games.week}`===f.week)));
+    list=weeks.flat();
     $('#cnt').textContent=list.length;
-    $('#list').innerHTML=list.length?`<div class="card bets">${list.map(b=>betRow(b,live)).join('')}</div>`
+    $('#list').innerHTML=list.length?weeks.map(l=>{const g=l[0].games;return `<div class="day">${weekName(g.season,g.week)} · ${g.season}</div><div class="card bets">${l.map(b=>betRow(b,live)).join('')}</div>`}).join('')
       :`<div class="card empty">${bets.length?'<b>Keine Treffer</b>Für diese Filter gibt es keine Wetten.':'<b>Noch keine Wetten</b>Erfasse oben deine erste Wette.'}</div>`;
     $$('#list button[data-edit]').forEach(b=>b.onclick=()=>editBet(bets.find(x=>String(x.id)===b.dataset.edit)));
     $$('#list button[data-del]').forEach(b=>b.onclick=()=>confirm('Diese Wette wirklich löschen?')&&run(b,async()=>{await q(sb.from('bets').delete().eq('id',b.dataset.del));toast('Wette gelöscht');await render()}));
@@ -879,7 +888,7 @@ async function readExport(file,bets){
   if(!found.length&&!skip.length)throw new Error('In der Datei stehen keine Wetten.');
   // Spiele zu den Wetten suchen (gleiche Teams, Spieltag ±1 Tag)
   const shift=(d,n)=>new Date(Date.parse(d)+n*864e5).toISOString().slice(0,10),days=found.map(b=>b.day).sort();
-  const games=found.length?await all(()=>sb.from('games').select('game_id,season,week,gameday,home_team,away_team').gte('gameday',shift(days[0],-1)).lte('gameday',shift(days[days.length-1],1))):[];
+  const games=found.length?await all(()=>sb.from('games').select('game_id,season,week,gameday,kickoff,home_team,away_team').gte('gameday',shift(days[0],-1)).lte('gameday',shift(days[days.length-1],1))):[];
   const done=new Set(bets.filter(b=>b.source==='ps3838').map(b=>(String(b.reason).match(/^ps3838 #(\d+)/)||[])[1]));
   const res={file:file.name,fresh:[],dupes:[],known:[],skip};
   for(const x of found){
@@ -892,6 +901,7 @@ async function readExport(file,bets){
     res.fresh.push(x);
   }
   matchManual(res.fresh,bets);
+  res.fresh.sort((x,y)=>byGame({games:x.g,placed_at:x.placed},{games:y.g,placed_at:y.placed}));
   res.dupes=res.fresh.filter(x=>x.twin);res.fresh=res.fresh.filter(x=>!x.twin);
   return res;
 }
@@ -1147,7 +1157,7 @@ async function viewStats(id){
       const t=$('#copyOut textarea');t.value=text;t.focus();t.select()}
   };
   if(kind==='all'&&done.length){
-    const order=[...done].sort((a,b)=>a.games.kickoff.localeCompare(b.games.kickoff)||String(a.placed_at).localeCompare(String(b.placed_at)));
+    const order=[...done].sort(byGame);
     let y=start;
     const pts=[{y,title:'Start',sub:'Start-Bankroll'},...order.map(b=>{y+=Number(b.profit);return {y,title:`${b.games.away_team} @ ${b.games.home_team} · ${betLabel(b)}`,sub:`${new Date(b.games.kickoff).toLocaleDateString('de-DE')} · ${seur(Number(b.profit))}`}})];
     const el=$('#chart'),draw=()=>el.isConnected&&drawChart(el,pts,start);
@@ -1223,7 +1233,7 @@ async function viewGames(id){
     state.maxSeason=Math.max(last[0].season,state.season||0);
     if(!state.season)({season:state.season,week:state.week}=last[0]);
   }
-  const games=await q(sb.from('games').select('*').eq('season',state.season).eq('week',state.week).order('kickoff').order('game_id'));
+  const games=await q(sb.from('games').select('*').eq('season',state.season).eq('week',state.week).order('kickoff').order('home_team'));
   const ids=games.map(g=>g.game_id);
   const mine=ids.length?await q(sb.from('bets').select('game_id').in('game_id',ids)):[];
   if(id!==rid)return;
