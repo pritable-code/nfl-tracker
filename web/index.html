@@ -103,6 +103,20 @@ input.inv{border-color:var(--bad);box-shadow:0 0 0 3px var(--bad-weak)}
 .kpi span{display:block;font-size:12.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:420px){.kpis.three .kpi{padding:10px}.kpis.three .kpi b{font-size:17px}.kpis.three .kpi small{font-size:10.5px}}
 
+/* Briefing */
+.br-cmp{display:grid;grid-template-columns:4.6em 1fr 4.6em;gap:8px;padding:8px 0;border-top:1px solid var(--line);align-items:center;text-align:center;font-variant-numeric:tabular-nums}
+.br-cmp b:first-child{text-align:left}.br-cmp b:last-child{text-align:right}.br-cmp b.w{color:var(--acc)}.br-cmp span{color:var(--mut);font-size:13.5px}
+.br-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px 18px}
+.br-list{margin:4px 0 0;padding-left:18px}.br-list li{margin-bottom:4px}
+.br-pick{border:2px solid var(--acc)}
+.br-step{display:grid;grid-template-columns:56px 1fr 56px;gap:8px;margin:12px 0}
+.br-step button{min-height:52px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:20px;font-weight:700;cursor:pointer}
+.br-step output{display:grid;place-items:center;background:var(--acc-weak);border-radius:10px;font-weight:700;font-size:18px}
+.br-bar{display:flex;height:32px;border-radius:8px;overflow:hidden;font-weight:700;font-size:13px;margin:10px 0}
+.br-bar span{display:grid;place-items:center;min-width:0;white-space:nowrap}.br-bar .a{background:var(--acc);color:var(--acc-ink)}.br-bar .h{background:var(--ink2);color:var(--card)}
+.br-row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)}.br-row b{text-align:right;flex:none}.br-row small{display:block;color:var(--mut)}
+.br-row.me{color:var(--acc)}
+
 /* Status-Pillen */
 .pill{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;background:var(--soft);color:var(--ink2);white-space:nowrap;line-height:1.6}
 .pill.win{background:var(--good-weak);color:var(--good)}
@@ -563,7 +577,7 @@ function editBet(b){
 }
 // ---- Billy-Walters-Indikator (supabase/walters.sql rechnet identisch) ----
 // Deine faire Linie gegen die Linie des Buchmachers, beide aus Sicht der gewetteten Seite. Jeder halbe Punkt dazwischen
-// zählt die halbe Häufigkeit der Endstand-Differenz, die er berührt (seit 2015). Daraus Vorteil und 0–3 Units.
+// zählt die halbe Häufigkeit der Endstand-Differenz, die er berührt (nur Spiele mit ähnlicher Linie, seit 2015). Daraus Vorteil und 0–3 Units.
 let MARGINS=null;
 async function loadMargins(){
   if(MARGINS)return MARGINS;
@@ -606,7 +620,7 @@ $('#logo').innerHTML=ICON.ball;
 
 const VIEWS=[['bets','Wetten',ICON.bets],['stats','Auswertung',ICON.stats],['games','Spiele',ICON.games],['setup','Setup',ICON.setup]];
 let sb,settings,toastTimer,rid=0;
-const state={view:'bets',per:'all',perKey:null,arg:null,season:null,week:null,maxSeason:null,tab:'market',filter:{status:'',market:'',team:'',week:''},nb:null,email:'',mode:'manual',imp:null};
+const state={view:'bets',per:'all',perKey:null,arg:null,season:null,week:null,maxSeason:null,tab:'brief',filter:{status:'',market:'',team:'',week:''},nb:null,email:'',mode:'manual',imp:null};
 
 function toast(t,err){const m=$('#msg');m.textContent=t;m.className='show'+(err?' err':'');clearTimeout(toastTimer);toastTimer=setTimeout(()=>m.className='',err?7000:4000)}
 async function q(promise){const {data,error}=await promise;if(error)throw new Error(error.message);return data}
@@ -962,6 +976,10 @@ function showImport(bets){
 
 function betForm(upcoming,nb){
   const touched=new Set(),cache={},form=$('#nb');let lastPrev=null;
+  // Faire Linie aus dem Briefing vorbefüllen, solange du selbst nichts eingetragen hast
+  const fairFill=async()=>{const gid=nb.game,h=await loadFair(gid).catch(()=>null);
+    if(!form.isConnected||gid!==nb.game||(nb.fair.trim()&&!nb.autoF))return;
+    nb.autoF=h!=null;nb.fair=h==null?'':String(nb.side==='home'?h:0-h).replace('.',',');$('#nbf').value=nb.fair;validate()};
   const loadOdds=async(gid,fetch)=>{
     let r=null;if(fetch)r=await fn({action:'odds',game_id:gid});
     const rows=await q(sb.from('odds').select('*').eq('game_id',gid).gte('fetched_at',new Date(Date.now()-864e5).toISOString()).order('fetched_at',{ascending:false}).limit(150));
@@ -1066,23 +1084,23 @@ function betForm(upcoming,nb){
   $('#nbprev').onclick=e=>{const b=e.target.closest('#nbwu');if(!b)return;nb.stake=String(b.dataset.st).replace('.',',');$('#nbst').value=nb.stake;touched.add('stake');validate()};
   $('#nbl').value=nb.line;$('#nbp').value=nb.price;$('#nbst').value=nb.stake;$('#nbr').value=nb.note;$('#nbf').value=nb.fair;
   const dropAuto=()=>{if(nb.autoL){nb.line='';$('#nbl').value='';nb.autoL=false}if(nb.autoP){nb.price='';$('#nbp').value='';nb.autoP=false}};
-  $('#nbg').onchange=e=>{nb.game=e.target.value;dropAuto();ensure(nb.game);paint()};
+  $('#nbg').onchange=e=>{nb.game=e.target.value;dropAuto();ensure(nb.game);paint();if(nb.market==='spread')fairFill()};
   $('#nbref').onclick=e=>{const b=e.target.closest('button');if(!b)return;
     if(b.id==='nbload')return run(b,async()=>{const r=await loadOdds(nb.game,true);paint();toast(`Quoten geladen${r.alt?`, ${r.alt} Nachbarlinien`:r.alt_error?`, Nachbarlinien nicht verfügbar (${r.alt_error})`:', keine Nachbarlinien geliefert'}. Credits übrig: ${r.remaining??'unbekannt'}`,!!r.alt_error)});
     if(!b.dataset.side)return;
     nb.side=b.dataset.side;
     if(b.dataset.line!==''){nb.line=b.dataset.line.replace('.',',');$('#nbl').value=nb.line;touched.add('line')}
-    nb.price=oddIn(b.dataset.price);$('#nbp').value=nb.price;touched.add('price');nb.autoP=true;nb.autoL=b.dataset.line!=='';paint()};
+    nb.price=oddIn(b.dataset.price);$('#nbp').value=nb.price;touched.add('price');nb.autoP=true;nb.autoL=b.dataset.line!=='';paint();if(nb.market==='spread')fairFill()};
   $('#nbm').onclick=e=>{const b=e.target.closest('button');if(!b)return;const was=nb.market;nb.market=b.dataset.v;
     if(isTwo(was)!==isTwo(nb.market))nb.side=isTwo(nb.market)?'away':'over';
     if(was!==nb.market&&(was==='spread'||nb.market==='spread'||isTwo(was)!==isTwo(nb.market))){nb.line='';$('#nbl').value='';touched.delete('line');nb.autoL=false}
     if(was!==nb.market)dropAuto();
-    paint()};
+    paint();if(nb.market==='spread')fairFill()};
   $('#nbs').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.v===nb.side)return;
     const v=parseNum(nb.line);
     if(nb.market==='spread'&&v){nb.line=String(-v).replace('.',',');$('#nbl').value=nb.line}
     const fv=parseNum(nb.fair);if(nb.market==='spread'&&fv){nb.fair=String(-fv).replace('.',',');$('#nbf').value=nb.fair}
-    nb.side=b.dataset.v;paint()};
+    nb.side=b.dataset.v;paint();if(nb.market==='spread')fairFill()};
   $$('#nblw button[data-step]').forEach(b=>b.onclick=()=>{
     const v=parseNum(nb.line),base=nb.market==='total'?44.5:nb.market==='spread'?0:21.5;
     let n=v==null?base:v+Number(b.dataset.step);if(nb.market!=='spread')n=Math.max(.5,n);
@@ -1091,6 +1109,7 @@ function betForm(upcoming,nb){
   for(const [sel,k] of [['#nbl','line'],['#nbp','price'],['#nbst','stake'],['#nbr','note'],['#nbf','fair']]){
     $(sel).oninput=e=>{nb[k]=e.target.value;
       if(k==='price')nb.autoP=false;
+      if(k==='fair')nb.autoF=false;
       if(k==='line'){nb.autoL=false;if(parseNum(nb.line)!=null)autofill();else if(nb.autoP){nb.price='';$('#nbp').value='';nb.autoP=false}}
       validate()};
     $(sel).onblur=()=>{if(k!=='note'){touched.add(k);validate()}};
@@ -1101,9 +1120,9 @@ function betForm(upcoming,nb){
     run($('#nbsave'),async()=>{
       const id=await q(sb.rpc('place_manual_bet',{p_game:nb.game,p_market:nb.market,p_side:nb.side,p_line:nb.market==='h2h'?null:v.line,p_price:v.price,p_stake:v.stake,p_reason:nb.note.trim()||null}));
       if(nb.market==='spread'&&v.fair!=null)await q(sb.rpc('set_fair_line',{p_id:id,p_fair:v.fair}));
-      Object.assign(nb,{line:'',price:'',note:'',fair:'',autoP:false,autoL:false,autoAt:null});
+      Object.assign(nb,{line:'',price:'',note:'',fair:'',autoF:false,autoP:false,autoL:false,autoAt:null});
       toast('✓ Wette gespeichert');await render()})};
-  paint();ensure(nb.game);
+  paint();ensure(nb.game);if(nb.market==='spread')fairFill();
 }
 
 // ---- Auswertung ----
@@ -1310,8 +1329,8 @@ async function viewGame(id){
     const old=prev&&(prev.home_team===t?prev.home_coach:prev.away_coach);
     return `<p><b>${esc(t)}</b> · Head Coach ${esc(now||'–')}${old&&now&&old!==now?` <span class="pill warn">neu, vorher ${esc(old)}</span>`:''} · <a href="${search(t)}" target="_blank" rel="noopener">Im Web suchen</a></p>`};
   const p=played(g);
-  const TABS=[['market','Quoten'],['form','Form'],['table','Tabelle'],['h2h','Direktvergleich'],['inj','Verletzungen'],['news','Staff & News']];
-  if(!TABS.some(t=>t[0]===state.tab))state.tab='market';
+  const TABS=[['brief','Briefing'],['market','Quoten'],['form','Form'],['table','Tabelle'],['h2h','Direktvergleich'],['inj','Verletzungen'],['news','Staff & News']];
+  if(!TABS.some(t=>t[0]===state.tab))state.tab='brief';
 
   app.innerHTML=`<a class="back" href="#games">‹ ${weekName(g.season,g.week)} · ${g.season}</a>
   <section class="card">
@@ -1323,6 +1342,7 @@ async function viewGame(id){
     ${myBets.length?`<div class="mine"><h3 style="margin-top:0">Deine Wetten</h3><div id="mineList"></div></div>`:''}
   </section>
   <div class="tabbar" role="tablist">${TABS.map(([k,l])=>`<button role="tab" data-t="${k}" class="${k===state.tab?'on':''}" aria-selected="${k===state.tab}">${l}</button>`).join('')}</div>
+  <div data-p="brief" id="brief"></div>
   <section class="card" data-p="market" id="market"></section>
   <section class="card" data-p="form"><div class="card-h"><h2>Records</h2><span class="mut sm">Regular Season vor diesem Spiel</span></div>${recRows.length?table(['Saison','Team','Gesamt','Heim','Auswärts'],recRows,'llrrr'):'<p class="mut">Keine Daten.</p>'}</section>
   <section class="card" data-p="table"><div class="card-h"><h2>Division ${g.season}</h2></div>${standTable(seasonGames)}<p class="mut sm" style="margin:10px 0 14px">Vereinfachte Reihung ohne offizielle Tiebreaker.</p>
@@ -1352,6 +1372,166 @@ async function viewGame(id){
     injuries:injuries.map(i=>({team:i.team,woche:i.week,spieler:i.player,status:i.report_status,training:i.practice_status})),
     news:news.map(n=>({team:n.team,titel:n.headline,url:n.url,datum:n.published}))};
   marketBox(g,latest,open,snapshot,odds);
+  briefing(id,g,{latest,open,injuries,meet});
+}
+
+// ---- Briefing pro Spiel ----
+// Erst Fakten ohne Quoten, dann deine faire Linie, danach Markt, Preis-Check, Modelle und Experten.
+// Quellen: ESPN im Browser (Verletzungen, Wetter, DraftKings-Quoten; kostenlos), briefings/<Saison>_<Woche>.json
+// (Zahlen und Texte, wöchentlich von Claude) und die schon gespeicherten Pinnacle-Quoten. Kein Abruf bei The Odds API.
+const BRIEF={week:{},espn:{},open:{},pick:{}};
+const espnJson=async u=>{const r=await fetch('https://site.api.espn.com/apis/site/v2/sports/football/nfl/'+u);if(!r.ok)throw new Error(`ESPN ${r.status}`);return r.json()};
+async function loadBriefWeek(g){
+  const k=`${g.season}_${g.week}`;
+  if(BRIEF.week[k]===undefined)BRIEF.week[k]=await fetch(`briefings/${k}.json`,{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null);
+  return BRIEF.week[k];
+}
+async function loadEspnGame(g){
+  const c=BRIEF.espn[g.game_id];if(c&&Date.now()-c.at<3e5)return c.d;
+  const day=new Date(g.kickoff).toLocaleDateString('en-CA',{timeZone:'America/New_York'}).replace(/-/g,'');
+  const want=[liveAbbr(g.away_team),liveAbbr(g.home_team)].sort().join();
+  const e=((await espnJson(`scoreboard?dates=${day}`)).events||[]).find(e=>(e.competitions?.[0]?.competitors||[]).map(x=>x.team?.abbreviation).sort().join()===want);
+  const d=e?await espnJson(`summary?event=${encodeURIComponent(e.id)}`):null;
+  BRIEF.espn[g.game_id]={at:Date.now(),d};return d;
+}
+// Faire Linie: Supabase (briefing.sql); fehlt die Tabelle noch, merkt sie sich dieses Gerät
+const noTable=e=>/PGRST205|42P01/.test(e?.code||'');
+const fairKey=id=>'fair:'+id,localFair=id=>{try{const v=localStorage.getItem(fairKey(id));return v==null?null:Number(v)}catch{return null}};
+async function loadFair(id){
+  const {data,error}=await sb.from('fair_lines').select('home_line').eq('game_id',id).maybeSingle();
+  if(error){if(noTable(error))return localFair(id);throw new Error(error.message)}
+  return data?Number(data.home_line):null;
+}
+async function saveFair(id,v){
+  const {error}=await sb.from('fair_lines').insert({game_id:id,home_line:v});
+  if(!error)return true;
+  if(!noTable(error))throw new Error(error.message);
+  try{localStorage.setItem(fairKey(id),v)}catch{throw new Error('Linie konnte nicht gespeichert werden')}
+  return false;
+}
+const lineText=(g,h)=>h===0?'Ausgeglichen':h<0?`${g.home_team} ${num(h,1)}`:`${g.away_team} ${num(-h,1)}`;
+const noVig=(a,b)=>{const x=1/a,y=1/b;return {a:x/(x+y),b:y/(x+y),margin:x+y-1}};
+const usOdd=v=>{const n=/^even$/i.test(v??'')?100:Number(v);return !n||isNaN(n)?null:n>0?1+n/100:1+100/-n};
+// DraftKings-Quoten aus ESPN, Linien aus Sicht des Heimteams wie in der Tabelle odds
+function dkOdds(d){
+  const p=d?.pickcenter?.[0];if(!p)return null;
+  const n=v=>{const x=parseFloat(String(v??'').replace(/^[ou]/i,''));return isNaN(x)?null:x};
+  const two=(o,x,y,k)=>{const a=usOdd(o?.[x]?.close?.odds),b=usOdd(o?.[y]?.close?.odds);return a&&b?{price_a:a,price_b:b,line:k?n(o[x].close.line):null,open:k?n(o[x].open?.line):null}:null};
+  const r={h2h:two(p.moneyline,'home','away'),spread:two(p.pointSpread,'home','away',1),total:two(p.total,'over','under',1)};
+  if(r.spread?.line==null)r.spread=null;if(r.total?.line==null)r.total=null;
+  return r;
+}
+const extLink=(u,t)=>/^https:\/\//.test(u||'')?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`:esc(t);
+const dayText=v=>v?new Date(v).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'}):'';
+async function briefing(id,g,ctx){
+  const box=$('#brief');box.innerHTML='<div class="card"><p class="mut">Briefing lädt …</p></div>';
+  let espnErr=null,fairErr=null;
+  const [week,espn,fair]=await Promise.all([loadBriefWeek(g),g.kickoff?loadEspnGame(g).catch(e=>{espnErr=e.message;return null}):null,
+    loadFair(g.game_id).catch(e=>{fairErr=e.message;return null}),loadMargins()]);
+  if(id!==rid)return;
+  const A=g.away_team,H=g.home_team,b=week?.games?.[g.game_id]||{},t=b.text||{},a=b.away||{},h=b.home||{};
+  const show=!ctx.open||fair!=null||BRIEF.open[g.game_id];
+  box.innerHTML=briefFacts(g,ctx,week,espn,espnErr,a,h,t)
+    +(ctx.open||fair!=null?briefPick(g,fair,fairErr,show):'')
+    +(show?briefMarket(g,ctx,espn,fair)+briefViews(g,b,t,fair):'');
+  const again=()=>briefing(id,g,ctx),out=$('#brFair');
+  if(!out||fair!=null)return;
+  // pick = Handicap Heimteam; + geht Richtung Auswärtsteam
+  const step=d=>{BRIEF.pick[g.game_id]=Math.max(-28,Math.min(28,(BRIEF.pick[g.game_id]||0)+d));out.textContent=lineText(g,BRIEF.pick[g.game_id])};
+  $('#brAway').onclick=()=>step(.5);$('#brHome').onclick=()=>step(-.5);
+  $('#brSave').onclick=e=>run(e.currentTarget,async()=>{
+    const cloud=await saveFair(g.game_id,BRIEF.pick[g.game_id]||0);
+    toast(cloud?'✓ Faire Linie gespeichert':'✓ Faire Linie nur auf diesem Gerät gespeichert. Bitte briefing.sql in Supabase ausführen.');
+    if(id===rid)await again()});
+  if($('#brSkip'))$('#brSkip').onclick=()=>{BRIEF.open[g.game_id]=true;again()};
+}
+function briefFacts(g,ctx,week,espn,espnErr,a,h,t){
+  const A=g.away_team,H=g.home_team,rank=v=>v?v+'.':'–';
+  const cmp=(l,x,y,low,fmt=v=>v)=>x==null&&y==null?'':`<div class="br-cmp"><b class="${x!=null&&y!=null&&(low?x<y:x>y)?'w':''}">${esc(fmt(x))}</b><span>${l}</span><b class="${x!=null&&y!=null&&(low?y<x:y>x)?'w':''}">${esc(fmt(y))}</b></div>`;
+  const nums=[cmp('Punkte pro Spiel (Differenz)',a.diff,h.diff,false,v=>v==null?'–':(v>0?'+':'')+num(v,1)),
+    cmp('Angriff',a.off,h.off,true,rank),cmp('Passspiel',a.offPass,h.offPass,true,rank),cmp('Laufspiel',a.offRush,h.offRush,true,rank),
+    cmp('Abwehr',a.def,h.def,true,rank),cmp('Passabwehr',a.defPass,h.defPass,true,rank),cmp('Laufabwehr',a.defRush,h.defRush,true,rank),
+    a.close||h.close?`<div class="br-cmp"><b>${esc(a.close||'–')}</b><span>Knappe Spiele (bis 8 Punkte)</span><b>${esc(h.close||'–')}</b></div>`:'',
+    cmp('Tage Pause',a.rest,h.rest,false,v=>v??'–')].join('');
+  // Verletzungen: ESPN ist aktueller als nflverse, sonst die gespeicherten
+  const inj=x=>{
+    const e=ctx.open&&(espn?.injuries||[]).find(i=>i.team?.abbreviation===liveAbbr(x));
+    const l=e?(e.injuries||[]).map(i=>[i.status,`${i.athlete?.position?.abbreviation||''} ${i.athlete?.displayName||''}`.trim()+(i.details?.type?` (${i.details.type})`:'')])
+      :ctx.injuries.filter(i=>i.team===x&&i.report_status).map(i=>[i.report_status,`${i.position||''} ${i.player}`.trim()+(i.injury?` (${i.injury})`:'')]);
+    const by={};for(const [s,n] of l)if(s&&!/^active$/i.test(s))(by[s]??=[]).push(n);
+    const word={Out:'Fällt aus',Doubtful:'Sehr fraglich',Questionable:'Fraglich','Injured Reserve':'Länger verletzt (IR)'};
+    return `<div><b>${esc(teamName(x)||x)}</b>${Object.keys(by).length?`<ul class="br-list">${Object.entries(by).sort((p,q)=>Object.keys(word).indexOf(p[0])-Object.keys(word).indexOf(q[0])).map(([s,n])=>`<li><b>${esc(word[s]||s)}:</b> ${esc(n.join(', '))}</li>`).join('')}</ul>`:'<p class="mut">Keine Einträge.</p>'}</div>`};
+  const w=ctx.open&&espn?.gameInfo?.weather,indoor=espn?.gameInfo?.venue?.indoor,c=f=>Math.round((f-32)*5/9);
+  const weather=indoor?'Halle':w?.temperature!=null?`${num(c(w.temperature),0)} °C${w.gust!=null?`, Böen ${num(Math.round(w.gust*1.609),0)} km/h`:''}${w.precipitation!=null?`, Regenrisiko ${num(w.precipitation,0)} %`:''}`:'';
+  const same=ctx.meet.find(x=>x.season===g.season),last=same||ctx.meet[0];
+  const duel=last?`${same?'Hinspiel':'Letztes Duell'} am ${new Date(last.gameday).toLocaleDateString('de-DE')}: ${last.away_team} ${last.away_score}:${last.home_score} ${last.home_team}${last.game_type!=='REG'?' (Playoffs)':''}`:'Noch kein Duell gespeichert';
+  const side=(x,d,l)=>`<div><b>${esc(teamName(x)||x)}</b>${d.seed?` <span class="mut sm">Platz ${d.seed} ${esc(d.conf||'')}</span>`:''}<ul class="br-list">${(l?.length?l:d.clinch?[d.clinch]:['Keine Angabe']).map(i=>`<li>${esc(i)}</li>`).join('')}</ul></div>`;
+  const lvl={hoch:'open',mittel:'warn',niedrig:''}[t.level];
+  return `<section class="card"><div class="card-h"><h2>${esc(A)} gegen ${esc(H)}</h2><span class="mut sm">${week?.updated?'Stand '+when(week.updated):''}</span></div>
+      ${nums?nums+'<p class="mut sm" style="margin:8px 0 0">Ränge unter 32 Teams nach erwarteten Punkten pro Spielzug (EPA). Blau = besser.</p>':'<p class="mut">Für diese Woche gibt es noch keine Briefing-Datei. Verletzungen, deine Linie und der Markt funktionieren trotzdem.</p>'}
+      ${weather?`<p class="mut sm" style="margin:8px 0 0">Wetter: ${esc(weather)}</p>`:''}</section>
+    <section class="card"><div class="card-h"><h2>Wer fehlt</h2><span class="mut sm">${ctx.open&&espn?'ESPN':'nflverse'}</span></div>
+      ${espnErr?'<p class="mut sm">ESPN ist gerade nicht erreichbar, daher die gespeicherten Daten.</p>':''}<div class="br-two">${inj(A)}${inj(H)}</div></section>
+    <section class="card"><div class="card-h"><div><h2>Was auf dem Spiel steht${t.title?': '+esc(t.title):''}</h2></div>${t.level?`<span class="pill ${lvl}">${esc(t.level)}</span>`:''}</div>
+      <p><b>${g.div_game?'Divisional Matchup':'Kein Divisional Matchup'}.</b> ${esc(duel)}.</p>
+      <div class="br-two">${side(A,a,t.away)}${side(H,h,t.home)}</div>
+      ${t.rest?`<p style="margin-top:10px"><b>Schonung:</b> ${esc(t.rest)}</p>`:''}
+      ${t.title?`<p><b>Trainerjobs:</b> ${t.coaches?.length?'':'keine aktuellen Berichte gefunden.'}</p>${(t.coaches||[]).map(c=>`<p class="sm"><span class="pill ${c.kind==='Bericht'?'warn':''}">${esc(c.kind)}</span> ${esc(c.team)}: ${esc(c.text)} <span class="mut">(${extLink(c.url,c.source)}, ${dayText(c.date)})</span></p>`).join('')}`:''}
+      ${t.sources?.length?`<p class="mut sm" style="margin:0">Quellen: ${t.sources.map(s=>extLink(s.url,s.name)).join(' · ')}</p>`:''}</section>`;
+}
+function briefPick(g,fair,err,show){
+  if(fair!=null)return `<section class="card br-pick"><div class="card-h" style="margin:0"><h2>Deine faire Linie</h2><b>${esc(lineText(g,fair))}</b></div></section>`;
+  const v=BRIEF.pick[g.game_id]||0;
+  return `<section class="card br-pick"><h2>${show?'Deine faire Linie':'Deine faire Linie, bevor du Quoten siehst'}</h2>
+    <p style="margin-top:8px">Um wie viele Punkte ist ein Team für dich besser, Heimvorteil schon eingerechnet?</p>
+    ${err?`<p class="bad">Linie konnte nicht geladen werden: ${esc(err)}</p>`:''}
+    <div class="br-step"><button type="button" id="brHome" aria-label="Halber Punkt Richtung ${esc(g.home_team)}">−</button><output id="brFair" aria-live="polite">${esc(lineText(g,v))}</output><button type="button" id="brAway" aria-label="Halber Punkt Richtung ${esc(g.away_team)}">+</button></div>
+    <button type="button" class="btn pri block" id="brSave" ${err?'disabled':''}>${show?'Festlegen':'Festlegen und Quoten aufdecken'}</button>
+    ${show?'':'<button type="button" class="btn ghost block" id="brSkip">Ohne eigene Linie aufdecken</button>'}
+    <p class="mut sm" style="margin:8px 0 0">− geht Richtung ${esc(g.home_team)}, + Richtung ${esc(g.away_team)}. Danach ist die Linie gesperrt und gilt für deine Spread-Wetten auf dieses Spiel.</p></section>`;
+}
+function briefMarket(g,ctx,espn,fair){
+  const A=g.away_team,H=g.home_team,dk=ctx.open?dkOdds(espn):null,L=ctx.latest,P=k=>L[k]||dk?.[k];
+  const row=(l,v,s)=>`<div class="br-row"><span>${l}${s?`<small>${s}</small>`:''}</span><b>${v}</b></div>`;
+  const ml=P('h2h'),sp=P('spread'),to=P('total');
+  if(!ml&&!sp&&!to)return `<section class="card"><h2>Markt</h2><p class="mut" style="margin:8px 0 0">Noch keine Quoten gespeichert. Im Tab „Quoten“ kannst du sie laden.</p></section>`;
+  const src=k=>L[k]?`Pinnacle, ${when(L[k].fetched_at)}`:'DraftKings über ESPN';
+  let out='';
+  const eH=sp&&to?(Number(to.line)-Number(sp.line))/2:null,eA=eH==null?null:Number(to.line)-eH;
+  const w=ml&&noVig(ml.price_a,ml.price_b);
+  out+=`<section class="card"><h2>${eH==null?'Was der Markt erwartet':`Markt erwartet: ${esc(A)} ${num(eA,1)}, ${esc(H)} ${num(eH,1)}`}</h2>
+    ${w?`<div class="br-bar" role="img" aria-label="Siegchance ${esc(A)} ${num(w.b*100,0)} Prozent, ${esc(H)} ${num(w.a*100,0)} Prozent"><span class="a" style="width:${w.b*100}%">${esc(A)} ${num(w.b*100,0)} %</span><span class="h" style="width:${w.a*100}%">${esc(H)} ${num(w.a*100,0)} %</span></div>`:''}
+    ${[['Moneyline',ml,'h2h'],['Spread',sp,'spread'],['Total',to,'total']].filter(x=>x[1]).map(([l,o,k])=>row(`${l}${k==='spread'?' '+esc(lineText(g,Number(o.line))):k==='total'?' '+num(o.line,1):''}`,`${num(noVig(o.price_a,o.price_b).margin*100,1)} % Marge`,src(k))).join('')}
+    ${dk?.spread?.open!=null?row('Spread seit Eröffnung',`${esc(lineText(g,dk.spread.open))} → ${esc(lineText(g,dk.spread.line))}`,'DraftKings'):''}
+    ${dk?.total?.open!=null?row('Total seit Eröffnung',`${num(dk.total.open,1)} → ${num(dk.total.line,1)}`,'DraftKings'):''}
+    ${eH==null?'':[['tt_away',A,eA],['tt_home',H,eH]].filter(x=>L[x[0]]).map(([k,x,e])=>row(`Team Total ${esc(x)} ${num(L[k].line,1)}`,`erwartet ${num(e,1)}`,src(k))).join('')}
+    <p class="mut sm" style="margin:8px 0 0">Das ist die Erwartung des Buchmachers ohne Marge, noch kein Value.</p></section>`;
+  // Preis-Check: Pinnacle-Preis gegen deine Linie und gegen DraftKings ohne Marge
+  if(sp&&ctx.open){
+    const line=Number(sp.line),d=dk?.spread,ref=L.spread&&d&&d.line===line?noVig(d.price_a,d.price_b):null;
+    out+=`<section class="card"><h2>Preis-Check Spread</h2>${[['away',A,-line,sp.price_b,ref?.b],['home',H,line,sp.price_a,ref?.a]].map(([,x,l,p,q])=>{
+      p=Number(p);const f=fair==null?null:x===H?fair:0-fair,e=f==null?null:wEdge(l,f),u=wUnits(e,p);
+      const verdict=e==null?'':u?`<span class="good">${u} ${u===1?'Unit':'Units'}</span>`:'keine Wette';
+      return row(`${esc(x)} ${l?signed(l):'±0'} @ ${odd(p)}`,verdict||(q==null?'':pct(q*p-1)),
+        [`du brauchst ${num(100/p,1)} %`,e==null?'':`deine Linie ergibt ${num((.5+e)*100,1)} %`,q==null?'':`DraftKings ohne Marge ${num(q*100,1)} % (Erwartung ${pct(q*p-1)})`].filter(Boolean).join(' · '))}).join('')}
+      <p class="mut sm" style="margin:8px 0 0">${fair==null?'Ohne deine faire Linie zeigt der Vergleich nur, ob der Preis besser ist als bei einem anderen Buchmacher.':'Units nach dem Walters-Indikator, ab 3 Prozentpunkten Vorteil. Das gilt nur, wenn deine Linie besser ist als die des Marktes.'}${L.spread&&isStale(L.spread)?' Die Pinnacle-Quote ist älter als 30 Minuten.':''}</p></section>`;
+  }
+  return out;
+}
+function briefViews(g,b,t,fair){
+  const A=g.away_team,H=g.home_team,m=[...(t.models||[])];
+  if(b.rating!=null)m.push({name:'Ergebnis-Rating',home_line:b.rating});
+  const ex=t.experts||[],win=ex.filter(x=>x.side===A).length,sc=ex.filter(x=>x.score);
+  const avg=l=>l.reduce((s,x)=>s+x,0)/l.length,r1=v=>Math.round(v*10)/10;
+  let out='';
+  if(m.length){const rows=[...m,...(fair!=null?[{name:'Deine Linie',home_line:fair,me:1}]:[])].sort((x,y)=>y.home_line-x.home_line);
+    out+=`<section class="card"><h2>Modelle: im Schnitt ${esc(lineText(g,r1(avg(m.map(x=>x.home_line)))))}</h2><div style="margin-top:8px">${rows.map(x=>`<div class="br-row ${x.me?'me':''}"><span>${x.url?extLink(x.url,x.name):esc(x.name)}</span><b>${esc(lineText(g,x.home_line))}</b></div>`).join('')}</div>
+      <p class="mut sm" style="margin:8px 0 0">nfelo ist aus Ratings abgeleitet, Ergebnis-Rating nur aus Endständen berechnet. Modelle schlagen den Markt selten.</p></section>`}
+  if(ex.length)out+=`<section class="card"><h2>Experten: ${win>=ex.length-win?`${win} von ${ex.length} sehen ${esc(A)}`:`${ex.length-win} von ${ex.length} sehen ${esc(H)}`} vorn</h2>
+      ${sc.length?`<p style="margin-top:6px">Im Schnitt der getippten Ergebnisse: <b>${esc(lineText(g,r1(avg(sc.map(x=>x.score[0]-x.score[1])))))}</b></p>`:''}
+      ${ex.map(x=>`<div class="br-row"><span>${esc(x.name)}<small>${extLink(x.url,x.outlet)}</small></span><b>${x.score?`${esc(x.side)} ${esc(Math.max(...x.score))}:${esc(Math.min(...x.score))}`:''}${x.ats?`<small>${esc(x.ats)}</small>`:''}</b></div>`).join('')}
+      <p class="mut sm" style="margin:8px 0 0">Expertenmeinungen sind öffentlich und stecken meist schon in der Quote.</p></section>`;
+  return out;
 }
 
 function marketBox(g,latest,open,snapshot,odds=[]){
