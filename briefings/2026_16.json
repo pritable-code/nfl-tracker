@@ -1,0 +1,1981 @@
+{
+ "season": 2026,
+ "week": 16,
+ "updated": "2026-12-25T00:09:39+00:00",
+ "text_updated": "2026-12-25T00:08:00+00:00",
+ "games": {
+  "2026_16_HOU_PHI": {
+   "away": {
+    "rest": 4,
+    "diff": 2.0,
+    "close": "2-8",
+    "defPass": 12,
+    "def": 12,
+    "offRush": 32,
+    "off": 14,
+    "defRush": 19,
+    "offPass": 10,
+    "conf": "AFC",
+    "seed": 9,
+    "clinch": "ausgeschieden"
+   },
+   "home": {
+    "rest": 5,
+    "diff": -7.5,
+    "close": "4-5",
+    "defPass": 27,
+    "def": 27,
+    "offRush": 29,
+    "off": 29,
+    "defRush": 30,
+    "offPass": 24,
+    "conf": "NFC",
+    "seed": 16,
+    "clinch": "ausgeschieden"
+   },
+   "rating": 5.1,
+   "text": {
+    "level": "niedrig",
+    "title": "Nur noch Stolz und Jobs",
+    "away": [
+     "Schon ausgeschieden"
+    ],
+    "home": [
+     "Schon ausgeschieden"
+    ],
+    "rest": "Für beide geht es sportlich um nichts mehr, Ausfälle werden eher nicht riskiert.",
+    "coaches": [
+     {
+      "team": "PHI",
+      "text": "Nick Sirianni: möglicher Entlassungskandidat nach 4-10",
+      "kind": "Meinung",
+      "source": "PFN",
+      "date": "2026-12-21",
+      "url": "https://www.profootballnetwork.com/nfl-coaching-hot-seat-week-16-2026/"
+     },
+     {
+      "team": "HOU",
+      "text": "DeMeco Ryans: auf der Liste, eine Entlassung wäre aber eine Überraschung",
+      "kind": "Meinung",
+      "source": "PFN",
+      "date": "2026-12-21",
+      "url": "https://www.profootballnetwork.com/nfl-coaching-hot-seat-week-16-2026/"
+     }
+    ],
+    "models": [
+     {
+      "name": "ESPN FPI",
+      "home_line": 6.5,
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     },
+     {
+      "name": "Covers KI",
+      "home_line": 8,
+      "url": "https://www.covers.com/nfl/ai-predictions-week-16-2026"
+     },
+     {
+      "name": "nfelo",
+      "home_line": 5.7,
+      "url": "https://nfeloapp.com/nfl-power-ratings"
+     }
+    ],
+    "experts": [
+     {
+      "name": "Pamela Maldonado",
+      "outlet": "ESPN",
+      "side": "HOU",
+      "score": [
+       23,
+       17
+      ],
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     },
+     {
+      "name": "Eric Moody",
+      "outlet": "ESPN",
+      "side": "HOU",
+      "score": [
+       24,
+       10
+      ],
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     },
+     {
+      "name": "Seth Walder",
+      "outlet": "ESPN",
+      "side": "HOU",
+      "score": [
+       20,
+       17
+      ],
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     },
+     {
+      "name": "Jordan Dajani",
+      "outlet": "CBS",
+      "side": "HOU",
+      "score": [
+       14,
+       13
+      ],
+      "ats": "PHI +7",
+      "url": "https://www.cbssports.com/nfl/news/nfl-week-16-picks-expert-picks-packers-bears-bills-broncos-more/"
+     },
+     {
+      "name": "Jared Dubin",
+      "outlet": "CBS",
+      "side": "HOU",
+      "score": [
+       16,
+       10
+      ],
+      "ats": "PHI +7",
+      "url": "https://www.cbssports.com/nfl/news/nfl-week-16-picks-expert-picks-packers-bears-bills-broncos-more/"
+     }
+    ],
+    "sources": [
+     {
+      "name": "NFL.com, Stand 22.12.",
+      "url": "https://www.nfl.com/news/nfl-postseason-probabilities-how-week-16-can-impact-afc-nfc-playoff-pictures"
+     },
+     {
+      "name": "SI, Szenarien",
+      "url": "https://www.si.com/nfl/playoffs/week-16-clinching-scenarios"
+     }
+    ]
+   }
+  },
+  "2026_16_GB_CHI": {
+   "away": {
+    "rest": 5,
+    "diff": 1.6,
+    "close": "3-2",
+    "defPass": 13,
+    "def": 13,
+    "offRush": 28,
+    "off": 10,
+    "defRush": 15,
+    "offPass": 6,
+    "conf": "NFC",
+    "seed": 9,
+    "clinch": null
+   },
+   "home": {
+    "rest": 6,
+    "diff": 6.2,
+    "close": "6-2",
+    "defPass": 7,
+    "def": 9,
+    "offRush": 11,
+    "off": 9,
+    "defRush": 27,
+    "offPass": 11,
+    "conf": "NFC",
+    "seed": 2,
+    "clinch": null
+   },
+   "rating": -3.9,
+   "text": {
+    "level": "hoch",
+    "title": "Packers kämpfen um die Saison",
+    "away": [
+     "Playoff-Chance 32 % bei Sieg, 6 % bei Niederlage"
+    ],
+    "home": [
+     "Mit Sieg oder Unentschieden sicher in den Playoffs",
+     "Divisionssieg: 50 % bei Sieg"
+    ],
+    "rest": "Unwahrscheinlich, beide brauchen den Sieg.",
+    "coaches": [
+     {
+      "team": "GB",
+      "text": "Matt LaFleur: unter Druck, ein neuer Vertrag erschwert eine Entlassung",
+      "kind": "Meinung",
+      "source": "PFN",
+      "date": "2026-12-21",
+      "url": "https://www.profootballnetwork.com/nfl-coaching-hot-seat-week-16-2026/"
+     }
+    ],
+    "models": [
+     {
+      "name": "ESPN FPI",
+      "home_line": -2.7,
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     },
+     {
+      "name": "Covers KI",
+      "home_line": -1,
+      "url": "https://www.covers.com/nfl/ai-predictions-week-16-2026"
+     },
+     {
+      "name": "nfelo",
+      "home_line": -3.4,
+      "url": "https://nfeloapp.com/nfl-power-ratings"
+     }
+    ],
+    "experts": [
+     {
+      "name": "Pamela Maldonado",
+      "outlet": "ESPN",
+      "side": "CHI",
+      "score": [
+       27,
+       28
+      ],
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     },
+     {
+      "name": "Eric Moody",
+      "outlet": "ESPN",
+      "side": "CHI",
+      "score": [
+       24,
+       27
+      ],
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     },
+     {
+      "name": "Seth Walder",
+      "outlet": "ESPN",
+      "side": "GB",
+      "score": [
+       28,
+       24
+      ],
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     },
+     {
+      "name": "Jordan Dajani",
+      "outlet": "CBS",
+      "side": "CHI",
+      "score": [
+       30,
+       33
+      ],
+      "ats": "GB +3,5",
+      "url": "https://www.cbssports.com/nfl/news/nfl-week-16-picks-expert-picks-packers-bears-bills-broncos-more/"
+     },
+     {
+      "name": "Jared Dubin",
+      "outlet": "CBS",
+      "side": "CHI",
+      "score": [
+       27,
+       31
+      ],
+      "ats": "CHI −3,5",
+      "url": "https://www.cbssports.com/nfl/news/nfl-week-16-picks-expert-picks-packers-bears-bills-broncos-more/"
+     }
+    ],
+    "sources": [
+     {
+      "name": "NFL.com, Stand 22.12.",
+      "url": "https://www.nfl.com/news/nfl-postseason-probabilities-how-week-16-can-impact-afc-nfc-playoff-pictures"
+     },
+     {
+      "name": "SI, Szenarien",
+      "url": "https://www.si.com/nfl/playoffs/week-16-clinching-scenarios"
+     }
+    ]
+   }
+  },
+  "2026_16_BUF_DEN": {
+   "away": {
+    "rest": 6,
+    "diff": 8.2,
+    "close": "7-2",
+    "defPass": 16,
+    "def": 19,
+    "offRush": 2,
+    "off": 3,
+    "defRush": 28,
+    "offPass": 3,
+    "conf": "AFC",
+    "seed": 1,
+    "clinch": "Division gewonnen"
+   },
+   "home": {
+    "rest": 5,
+    "diff": 2.7,
+    "close": "8-0",
+    "defPass": 10,
+    "def": 10,
+    "offRush": 17,
+    "off": 15,
+    "defRush": 12,
+    "offPass": 17,
+    "conf": "AFC",
+    "seed": 2,
+    "clinch": null
+   },
+   "rating": 2.7,
+   "text": {
+    "level": "hoch",
+    "title": "Platz 1 der AFC",
+    "away": [
+     "Division schon gewonnen",
+     "Chance auf Platz 1: 99 % bei Sieg, 39 % bei Niederlage",
+     "Mit Sieg und ohne Jaguars-Sieg schon diese Woche sicher"
+    ],
+    "home": [
+     "Division noch offen, 2 Siege vor den Chiefs",
+     "Chance auf Platz 1: rund 60 % bei Sieg, 0 % bei Niederlage",
+     "Mit Sieg oder Unentschieden sicher in den Playoffs"
+    ],
+    "rest": "Unwahrscheinlich, nur Platz 1 bekommt das Freilos.",
+    "coaches": [],
+    "models": [
+     {
+      "name": "ESPN FPI",
+      "home_line": 2.3,
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     },
+     {
+      "name": "Covers KI",
+      "home_line": 1,
+      "url": "https://www.covers.com/nfl/ai-predictions-week-16-2026"
+     },
+     {
+      "name": "nfelo",
+      "home_line": 5.1,
+      "url": "https://nfeloapp.com/nfl-power-ratings"
+     }
+    ],
+    "experts": [
+     {
+      "name": "Pamela Maldonado",
+      "outlet": "ESPN",
+      "side": "BUF",
+      "score": [
+       31,
+       24
+      ],
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     },
+     {
+      "name": "Eric Moody",
+      "outlet": "ESPN",
+      "side": "BUF",
+      "score": [
+       30,
+       24
+      ],
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     },
+     {
+      "name": "Seth Walder",
+      "outlet": "ESPN",
+      "side": "BUF",
+      "score": [
+       31,
+       17
+      ],
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     },
+     {
+      "name": "Jordan Dajani",
+      "outlet": "CBS",
+      "side": "BUF",
+      "score": [
+       30,
+       24
+      ],
+      "ats": "BUF −3",
+      "url": "https://www.cbssports.com/nfl/news/nfl-week-16-picks-expert-picks-packers-bears-bills-broncos-more/"
+     },
+     {
+      "name": "Jared Dubin",
+      "outlet": "CBS",
+      "side": "BUF",
+      "score": [
+       26,
+       20
+      ],
+      "ats": "BUF −3",
+      "url": "https://www.cbssports.com/nfl/news/nfl-week-16-picks-expert-picks-packers-bears-bills-broncos-more/"
+     },
+     {
+      "name": "Neil Parker",
+      "outlet": "Covers",
+      "side": "BUF",
+      "ats": "BUF −3,5",
+      "url": "https://www.covers.com/nfl/bills-vs-broncos-prediction-picks-odds-dec-25-2026"
+     },
+     {
+      "name": "Peter Dewey",
+      "outlet": "SI",
+      "side": "BUF",
+      "ats": "BUF −3,5",
+      "url": "https://www.si.com/betting/bills-vs-broncos-prediction-odds-spread-injuries-trends-for-christmas-day-in-nfl-week-16-2026"
+     }
+    ],
+    "sources": [
+     {
+      "name": "NFL.com, Stand 22.12.",
+      "url": "https://www.nfl.com/news/nfl-postseason-probabilities-how-week-16-can-impact-afc-nfc-playoff-pictures"
+     },
+     {
+      "name": "SI, Szenarien",
+      "url": "https://www.si.com/nfl/playoffs/week-16-clinching-scenarios"
+     }
+    ]
+   }
+  },
+  "2026_16_LA_SEA": {
+   "away": {
+    "rest": 5,
+    "diff": 4.2,
+    "close": "3-4",
+    "defPass": 8,
+    "def": 7,
+    "offRush": 3,
+    "off": 8,
+    "defRush": 6,
+    "offPass": 15,
+    "conf": "NFC",
+    "seed": 8,
+    "clinch": null
+   },
+   "home": {
+    "rest": 6,
+    "diff": 7.6,
+    "close": "4-4",
+    "defPass": 5,
+    "def": 4,
+    "offRush": 23,
+    "off": 13,
+    "defRush": 2,
+    "offPass": 7,
+    "conf": "NFC",
+    "seed": 7,
+    "clinch": null
+   },
+   "rating": -4.7,
+   "text": {
+    "level": "hoch",
+    "title": "Direktes Duell um eine Wild Card",
+    "away": [
+     "Playoff-Chance 46 % bei Sieg, unter 1 % bei Niederlage",
+     "Raus bei Niederlage und Vikings-Sieg oder -Unentschieden"
+    ],
+    "home": [
+     "Playoff-Chance 86 % bei Sieg, 39 % bei Niederlage"
+    ],
+    "rest": "Ausgeschlossen, für die Rams ist es praktisch ein K.-o.-Spiel.",
+    "coaches": [],
+    "models": [
+     {
+      "name": "ESPN FPI",
+      "home_line": -1.2,
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     },
+     {
+      "name": "Covers KI",
+      "home_line": -3,
+      "url": "https://www.covers.com/nfl/ai-predictions-week-16-2026"
+     },
+     {
+      "name": "nfelo",
+      "home_line": -3.7,
+      "url": "https://nfeloapp.com/nfl-power-ratings"
+     }
+    ],
+    "experts": [
+     {
+      "name": "Pamela Maldonado",
+      "outlet": "ESPN",
+      "side": "SEA",
+      "score": [
+       17,
+       20
+      ],
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     },
+     {
+      "name": "Eric Moody",
+      "outlet": "ESPN",
+      "side": "SEA",
+      "score": [
+       20,
+       23
+      ],
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     },
+     {
+      "name": "Seth Walder",
+      "outlet": "ESPN",
+      "side": "SEA",
+      "score": [
+       21,
+       23
+      ],
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     },
+     {
+      "name": "Jordan Dajani",
+      "outlet": "CBS",
+      "side": "SEA",
+      "score": [
+       16,
+       24
+      ],
+      "ats": "SEA −3,5",
+      "url": "https://www.cbssports.com/nfl/news/nfl-week-16-picks-expert-picks-packers-bears-bills-broncos-more/"
+     },
+     {
+      "name": "Jared Dubin",
+      "outlet": "CBS",
+      "side": "SEA",
+      "score": [
+       17,
+       21
+      ],
+      "ats": "SEA −3,5",
+      "url": "https://www.cbssports.com/nfl/news/nfl-week-16-picks-expert-picks-packers-bears-bills-broncos-more/"
+     }
+    ],
+    "sources": [
+     {
+      "name": "NFL.com, Stand 22.12.",
+      "url": "https://www.nfl.com/news/nfl-postseason-probabilities-how-week-16-can-impact-afc-nfc-playoff-pictures"
+     },
+     {
+      "name": "SI, Szenarien",
+      "url": "https://www.si.com/nfl/playoffs/week-16-clinching-scenarios"
+     }
+    ]
+   }
+  },
+  "2026_16_TB_ATL": {
+   "away": {
+    "rest": 7,
+    "diff": -0.5,
+    "close": "3-6",
+    "defPass": 4,
+    "def": 6,
+    "offRush": 8,
+    "off": 24,
+    "defRush": 18,
+    "offPass": 29,
+    "conf": "NFC",
+    "seed": 11,
+    "clinch": "ausgeschieden"
+   },
+   "home": {
+    "rest": 7,
+    "diff": -6.6,
+    "close": "1-4",
+    "defPass": 22,
+    "def": 18,
+    "offRush": 10,
+    "off": 28,
+    "defRush": 16,
+    "offPass": 31,
+    "conf": "NFC",
+    "seed": 13,
+    "clinch": "ausgeschieden"
+   },
+   "rating": 1.0,
+   "text": {
+    "level": "niedrig",
+    "title": "Beide ausgeschieden, Bowles unter Druck",
+    "away": [
+     "Schon ausgeschieden"
+    ],
+    "home": [
+     "Schon ausgeschieden"
+    ],
+    "rest": "Möglich, beide haben sportlich nichts mehr zu gewinnen.",
+    "coaches": [
+     {
+      "team": "TB",
+      "text": "Todd Bowles: höchste Stufe der Hot-Seat-Liste",
+      "kind": "Meinung",
+      "source": "PFN",
+      "date": "2026-12-21",
+      "url": "https://www.profootballnetwork.com/nfl-coaching-hot-seat-week-16-2026/"
+     }
+    ],
+    "models": [
+     {
+      "name": "ESPN FPI",
+      "home_line": 6.9,
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     },
+     {
+      "name": "Covers KI",
+      "home_line": 2,
+      "url": "https://www.covers.com/nfl/ai-predictions-week-16-2026"
+     },
+     {
+      "name": "nfelo",
+      "home_line": 1.7,
+      "url": "https://nfeloapp.com/nfl-power-ratings"
+     }
+    ],
+    "experts": [
+     {
+      "name": "Pamela Maldonado",
+      "outlet": "ESPN",
+      "side": "ATL",
+      "score": [
+       20,
+       23
+      ],
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     },
+     {
+      "name": "Eric Moody",
+      "outlet": "ESPN",
+      "side": "TB",
+      "score": [
+       24,
+       20
+      ],
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     },
+     {
+      "name": "Seth Walder",
+      "outlet": "ESPN",
+      "side": "TB",
+      "score": [
+       20,
+       16
+      ],
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     }
+    ],
+    "sources": [
+     {
+      "name": "NFL.com, Stand 22.12.",
+      "url": "https://www.nfl.com/news/nfl-postseason-probabilities-how-week-16-can-impact-afc-nfc-playoff-pictures"
+     },
+     {
+      "name": "SI, Szenarien",
+      "url": "https://www.si.com/nfl/playoffs/week-16-clinching-scenarios"
+     }
+    ]
+   }
+  },
+  "2026_16_CLE_BAL": {
+   "away": {
+    "rest": 7,
+    "diff": -0.9,
+    "close": "6-4",
+    "defPass": 11,
+    "def": 11,
+    "offRush": 26,
+    "off": 22,
+    "defRush": 17,
+    "offPass": 19,
+    "conf": "AFC",
+    "seed": 8,
+    "clinch": null
+   },
+   "home": {
+    "rest": 7,
+    "diff": -4.0,
+    "close": "3-6",
+    "defPass": 18,
+    "def": 17,
+    "offRush": 13,
+    "off": 21,
+    "defRush": 14,
+    "offPass": 23,
+    "conf": "AFC",
+    "seed": 12,
+    "clinch": "ausgeschieden"
+   },
+   "rating": -1.0,
+   "text": {
+    "level": "mittel",
+    "title": "Browns brauchen den Sieg, Ravens sind raus",
+    "away": [
+     "Playoff-Chance 62 % bei Sieg, 24 % bei Niederlage"
+    ],
+    "home": [
+     "Schon ausgeschieden"
+    ],
+    "rest": "Eher bei den Ravens möglich.",
+    "coaches": [],
+    "models": [
+     {
+      "name": "ESPN FPI",
+      "home_line": -2.3,
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     },
+     {
+      "name": "Covers KI",
+      "home_line": -3,
+      "url": "https://www.covers.com/nfl/ai-predictions-week-16-2026"
+     },
+     {
+      "name": "nfelo",
+      "home_line": -3.0,
+      "url": "https://nfeloapp.com/nfl-power-ratings"
+     }
+    ],
+    "experts": [
+     {
+      "name": "Pamela Maldonado",
+      "outlet": "ESPN",
+      "side": "CLE",
+      "score": [
+       20,
+       17
+      ],
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     },
+     {
+      "name": "Eric Moody",
+      "outlet": "ESPN",
+      "side": "CLE",
+      "score": [
+       23,
+       20
+      ],
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     },
+     {
+      "name": "Seth Walder",
+      "outlet": "ESPN",
+      "side": "CLE",
+      "score": [
+       24,
+       20
+      ],
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     }
+    ],
+    "sources": [
+     {
+      "name": "NFL.com, Stand 22.12.",
+      "url": "https://www.nfl.com/news/nfl-postseason-probabilities-how-week-16-can-impact-afc-nfc-playoff-pictures"
+     },
+     {
+      "name": "SI, Szenarien",
+      "url": "https://www.si.com/nfl/playoffs/week-16-clinching-scenarios"
+     }
+    ]
+   }
+  },
+  "2026_16_CIN_IND": {
+   "away": {
+    "rest": 7,
+    "diff": 4.4,
+    "close": "3-3",
+    "defPass": 17,
+    "def": 21,
+    "offRush": 19,
+    "off": 5,
+    "defRush": 21,
+    "offPass": 5,
+    "conf": "AFC",
+    "seed": 4,
+    "clinch": null
+   },
+   "home": {
+    "rest": 7,
+    "diff": -4.9,
+    "close": "2-6",
+    "defPass": 14,
+    "def": 15,
+    "offRush": 9,
+    "off": 31,
+    "defRush": 26,
+    "offPass": 32,
+    "conf": "AFC",
+    "seed": 13,
+    "clinch": "ausgeschieden"
+   },
+   "rating": 2.3,
+   "text": {
+    "level": "mittel",
+    "title": "Bengals wollen die Division, Colts sind raus",
+    "away": [
+     "Playoff-Chance 98 % bei Sieg, 87 % bei Niederlage",
+     "Divisionssieg 81 % bei Sieg, 51 % bei Niederlage"
+    ],
+    "home": [
+     "Schon ausgeschieden"
+    ],
+    "rest": "Eher bei den Colts möglich.",
+    "coaches": [
+     {
+      "team": "IND",
+      "text": "Shane Steichen: höchste Stufe der Hot-Seat-Liste, der Klub plant einen Umbau",
+      "kind": "Meinung",
+      "source": "PFN",
+      "date": "2026-12-21",
+      "url": "https://www.profootballnetwork.com/nfl-coaching-hot-seat-week-16-2026/"
+     }
+    ],
+    "models": [
+     {
+      "name": "ESPN FPI",
+      "home_line": 4.5,
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     },
+     {
+      "name": "Covers KI",
+      "home_line": 6,
+      "url": "https://www.covers.com/nfl/ai-predictions-week-16-2026"
+     },
+     {
+      "name": "nfelo",
+      "home_line": 6.0,
+      "url": "https://nfeloapp.com/nfl-power-ratings"
+     }
+    ],
+    "experts": [
+     {
+      "name": "Pamela Maldonado",
+      "outlet": "ESPN",
+      "side": "CIN",
+      "score": [
+       31,
+       20
+      ],
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     },
+     {
+      "name": "Eric Moody",
+      "outlet": "ESPN",
+      "side": "CIN",
+      "score": [
+       34,
+       23
+      ],
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     },
+     {
+      "name": "Seth Walder",
+      "outlet": "ESPN",
+      "side": "CIN",
+      "score": [
+       27,
+       20
+      ],
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     },
+     {
+      "name": "Jordan Dajani",
+      "outlet": "CBS",
+      "side": "CIN",
+      "score": [
+       28,
+       20
+      ],
+      "ats": "CIN −7",
+      "url": "https://www.cbssports.com/nfl/news/nfl-week-16-picks-expert-picks-packers-bears-bills-broncos-more/"
+     },
+     {
+      "name": "Jared Dubin",
+      "outlet": "CBS",
+      "side": "CIN",
+      "score": [
+       30,
+       17
+      ],
+      "ats": "CIN −7",
+      "url": "https://www.cbssports.com/nfl/news/nfl-week-16-picks-expert-picks-packers-bears-bills-broncos-more/"
+     }
+    ],
+    "sources": [
+     {
+      "name": "NFL.com, Stand 22.12.",
+      "url": "https://www.nfl.com/news/nfl-postseason-probabilities-how-week-16-can-impact-afc-nfc-playoff-pictures"
+     },
+     {
+      "name": "SI, Szenarien",
+      "url": "https://www.si.com/nfl/playoffs/week-16-clinching-scenarios"
+     }
+    ]
+   }
+  },
+  "2026_16_LAC_MIA": {
+   "away": {
+    "rest": 10,
+    "diff": -8.4,
+    "close": "1-5",
+    "defPass": 25,
+    "def": 23,
+    "offRush": 31,
+    "off": 32,
+    "defRush": 24,
+    "offPass": 30,
+    "conf": "AFC",
+    "seed": 15,
+    "clinch": "ausgeschieden"
+   },
+   "home": {
+    "rest": 7,
+    "diff": -11.6,
+    "close": "1-5",
+    "defPass": 29,
+    "def": 28,
+    "offRush": 25,
+    "off": 30,
+    "defRush": 23,
+    "offPass": 28,
+    "conf": "AFC",
+    "seed": 16,
+    "clinch": "ausgeschieden"
+   },
+   "rating": 1.5,
+   "text": {
+    "level": "niedrig",
+    "title": "Kellerduell, Harbaugh unter Druck",
+    "away": [
+     "Schon ausgeschieden"
+    ],
+    "home": [
+     "Schon ausgeschieden"
+    ],
+    "rest": "Möglich, beide haben sportlich nichts mehr zu gewinnen.",
+    "coaches": [
+     {
+      "team": "LAC",
+      "text": "Jim Harbaugh: höchste Stufe der Hot-Seat-Liste nach 2-12",
+      "kind": "Meinung",
+      "source": "PFN",
+      "date": "2026-12-21",
+      "url": "https://www.profootballnetwork.com/nfl-coaching-hot-seat-week-16-2026/"
+     },
+     {
+      "team": "MIA",
+      "text": "Jeff Hafley: Kandidat, bekommt im Umbau aber eher ein weiteres Jahr",
+      "kind": "Meinung",
+      "source": "PFN",
+      "date": "2026-12-21",
+      "url": "https://www.profootballnetwork.com/nfl-coaching-hot-seat-week-16-2026/"
+     }
+    ],
+    "models": [
+     {
+      "name": "ESPN FPI",
+      "home_line": 2,
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     },
+     {
+      "name": "Covers KI",
+      "home_line": 3,
+      "url": "https://www.covers.com/nfl/ai-predictions-week-16-2026"
+     },
+     {
+      "name": "nfelo",
+      "home_line": 4.2,
+      "url": "https://nfeloapp.com/nfl-power-ratings"
+     }
+    ],
+    "experts": [
+     {
+      "name": "Pamela Maldonado",
+      "outlet": "ESPN",
+      "side": "LAC",
+      "score": [
+       24,
+       21
+      ],
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     },
+     {
+      "name": "Eric Moody",
+      "outlet": "ESPN",
+      "side": "LAC",
+      "score": [
+       23,
+       17
+      ],
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     },
+     {
+      "name": "Seth Walder",
+      "outlet": "ESPN",
+      "side": "LAC",
+      "score": [
+       26,
+       13
+      ],
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     }
+    ],
+    "sources": [
+     {
+      "name": "NFL.com, Stand 22.12.",
+      "url": "https://www.nfl.com/news/nfl-postseason-probabilities-how-week-16-can-impact-afc-nfc-playoff-pictures"
+     },
+     {
+      "name": "SI, Szenarien",
+      "url": "https://www.si.com/nfl/playoffs/week-16-clinching-scenarios"
+     }
+    ]
+   }
+  },
+  "2026_16_WAS_MIN": {
+   "away": {
+    "rest": 7,
+    "diff": -1.4,
+    "close": "4-5",
+    "defPass": 19,
+    "def": 16,
+    "offRush": 14,
+    "off": 18,
+    "defRush": 7,
+    "offPass": 21,
+    "conf": "NFC",
+    "seed": 10,
+    "clinch": null
+   },
+   "home": {
+    "rest": 7,
+    "diff": 3.6,
+    "close": "5-2",
+    "defPass": 1,
+    "def": 2,
+    "offRush": 22,
+    "off": 27,
+    "defRush": 10,
+    "offPass": 27,
+    "conf": "NFC",
+    "seed": 6,
+    "clinch": null
+   },
+   "rating": -6.5,
+   "text": {
+    "level": "hoch",
+    "title": "Vikings können die Playoffs klarmachen",
+    "away": [
+     "Raus bei Niederlage und Giants-Sieg oder -Unentschieden"
+    ],
+    "home": [
+     "Mit Sieg sicher in den Playoffs",
+     "Playoff-Chance 94 % bei Niederlage"
+    ],
+    "rest": "Unwahrscheinlich, beide spielen noch um die Playoffs.",
+    "coaches": [
+     {
+      "team": "WAS",
+      "text": "Dan Quinn: Job laut Autor in Gefahr",
+      "kind": "Meinung",
+      "source": "Fox Sports Radio",
+      "date": "2026-12-22",
+      "url": "https://www.lvfoxsports.com/2026/12/22/nfl-head-coach-hot-seat-rankings-is-schottenheimer-done-is-sirianni-not-far-after/"
+     }
+    ],
+    "models": [
+     {
+      "name": "ESPN FPI",
+      "home_line": -5.6,
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     },
+     {
+      "name": "Covers KI",
+      "home_line": -5,
+      "url": "https://www.covers.com/nfl/ai-predictions-week-16-2026"
+     },
+     {
+      "name": "nfelo",
+      "home_line": -5.5,
+      "url": "https://nfeloapp.com/nfl-power-ratings"
+     }
+    ],
+    "experts": [
+     {
+      "name": "Pamela Maldonado",
+      "outlet": "ESPN",
+      "side": "MIN",
+      "score": [
+       20,
+       27
+      ],
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     },
+     {
+      "name": "Eric Moody",
+      "outlet": "ESPN",
+      "side": "MIN",
+      "score": [
+       13,
+       24
+      ],
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     },
+     {
+      "name": "Seth Walder",
+      "outlet": "ESPN",
+      "side": "MIN",
+      "score": [
+       16,
+       23
+      ],
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     },
+     {
+      "name": "Jordan Dajani",
+      "outlet": "CBS",
+      "side": "MIN",
+      "score": [
+       18,
+       27
+      ],
+      "ats": "MIN −7",
+      "url": "https://www.cbssports.com/nfl/news/nfl-week-16-picks-expert-picks-packers-bears-bills-broncos-more/"
+     },
+     {
+      "name": "Jared Dubin",
+      "outlet": "CBS",
+      "side": "MIN",
+      "score": [
+       14,
+       23
+      ],
+      "ats": "MIN −7",
+      "url": "https://www.cbssports.com/nfl/news/nfl-week-16-picks-expert-picks-packers-bears-bills-broncos-more/"
+     }
+    ],
+    "sources": [
+     {
+      "name": "NFL.com, Stand 22.12.",
+      "url": "https://www.nfl.com/news/nfl-postseason-probabilities-how-week-16-can-impact-afc-nfc-playoff-pictures"
+     },
+     {
+      "name": "SI, Szenarien",
+      "url": "https://www.si.com/nfl/playoffs/week-16-clinching-scenarios"
+     }
+    ]
+   }
+  },
+  "2026_16_ARI_NO": {
+   "away": {
+    "rest": 7,
+    "diff": -11.6,
+    "close": "3-1",
+    "defPass": 32,
+    "def": 30,
+    "offRush": 20,
+    "off": 26,
+    "defRush": 9,
+    "offPass": 26,
+    "conf": "NFC",
+    "seed": 14,
+    "clinch": "ausgeschieden"
+   },
+   "home": {
+    "rest": 7,
+    "diff": -5.0,
+    "close": "3-5",
+    "defPass": 23,
+    "def": 26,
+    "offRush": 27,
+    "off": 23,
+    "defRush": 31,
+    "offPass": 20,
+    "conf": "NFC",
+    "seed": 15,
+    "clinch": "ausgeschieden"
+   },
+   "rating": -6.1,
+   "text": {
+    "level": "niedrig",
+    "title": "Beide ausgeschieden, Moores Zukunft offen",
+    "away": [
+     "Schon ausgeschieden"
+    ],
+    "home": [
+     "Schon ausgeschieden"
+    ],
+    "rest": "Möglich, beide haben sportlich nichts mehr zu gewinnen.",
+    "coaches": [
+     {
+      "team": "NO",
+      "text": "Kellen Moore: Besitzerin Gayle Benson sagte NOLA.com, die Entscheidung über ihn stehe seit Monaten fest, ohne sie zu nennen",
+      "kind": "Bericht",
+      "source": "Fox Sports Radio",
+      "date": "2026-12-22",
+      "url": "https://www.lvfoxsports.com/2026/12/22/nfl-head-coach-hot-seat-rankings-is-schottenheimer-done-is-sirianni-not-far-after/"
+     }
+    ],
+    "models": [
+     {
+      "name": "ESPN FPI",
+      "home_line": -7.1,
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     },
+     {
+      "name": "Covers KI",
+      "home_line": -5,
+      "url": "https://www.covers.com/nfl/ai-predictions-week-16-2026"
+     },
+     {
+      "name": "nfelo",
+      "home_line": -5.7,
+      "url": "https://nfeloapp.com/nfl-power-ratings"
+     }
+    ],
+    "experts": [
+     {
+      "name": "Pamela Maldonado",
+      "outlet": "ESPN",
+      "side": "NO",
+      "score": [
+       23,
+       27
+      ],
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     },
+     {
+      "name": "Eric Moody",
+      "outlet": "ESPN",
+      "side": "NO",
+      "score": [
+       20,
+       27
+      ],
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     },
+     {
+      "name": "Seth Walder",
+      "outlet": "ESPN",
+      "side": "NO",
+      "score": [
+       16,
+       34
+      ],
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     }
+    ],
+    "sources": [
+     {
+      "name": "NFL.com, Stand 22.12.",
+      "url": "https://www.nfl.com/news/nfl-postseason-probabilities-how-week-16-can-impact-afc-nfc-playoff-pictures"
+     },
+     {
+      "name": "SI, Szenarien",
+      "url": "https://www.si.com/nfl/playoffs/week-16-clinching-scenarios"
+     }
+    ]
+   }
+  },
+  "2026_16_NE_NYJ": {
+   "away": {
+    "rest": 6,
+    "diff": 0.6,
+    "close": "5-3",
+    "defPass": 15,
+    "def": 14,
+    "offRush": 24,
+    "off": 16,
+    "defRush": 8,
+    "offPass": 13,
+    "conf": "AFC",
+    "seed": 7,
+    "clinch": null
+   },
+   "home": {
+    "rest": 7,
+    "diff": -1.9,
+    "close": "2-6",
+    "defPass": 26,
+    "def": 22,
+    "offRush": 21,
+    "off": 17,
+    "defRush": 13,
+    "offPass": 18,
+    "conf": "AFC",
+    "seed": 11,
+    "clinch": "ausgeschieden"
+   },
+   "rating": 5.4,
+   "text": {
+    "level": "mittel",
+    "title": "Patriots brauchen den Sieg, Jets sind raus",
+    "away": [
+     "Playoff-Chance 96 % bei Sieg, 75 % bei Niederlage"
+    ],
+    "home": [
+     "Schon ausgeschieden"
+    ],
+    "rest": "Eher bei den Jets möglich.",
+    "coaches": [
+     {
+      "team": "NYJ",
+      "text": "Aaron Glenn: Kandidat, PFN rechnet aber mit seinem Verbleib",
+      "kind": "Meinung",
+      "source": "PFN",
+      "date": "2026-12-21",
+      "url": "https://www.profootballnetwork.com/nfl-coaching-hot-seat-week-16-2026/"
+     }
+    ],
+    "models": [
+     {
+      "name": "ESPN FPI",
+      "home_line": 1,
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     },
+     {
+      "name": "Covers KI",
+      "home_line": -3,
+      "url": "https://www.covers.com/nfl/ai-predictions-week-16-2026"
+     },
+     {
+      "name": "nfelo",
+      "home_line": 0.3,
+      "url": "https://nfeloapp.com/nfl-power-ratings"
+     }
+    ],
+    "experts": [
+     {
+      "name": "Pamela Maldonado",
+      "outlet": "ESPN",
+      "side": "NYJ",
+      "score": [
+       20,
+       23
+      ],
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     },
+     {
+      "name": "Eric Moody",
+      "outlet": "ESPN",
+      "side": "NYJ",
+      "score": [
+       20,
+       21
+      ],
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     },
+     {
+      "name": "Seth Walder",
+      "outlet": "ESPN",
+      "side": "NE",
+      "score": [
+       26,
+       20
+      ],
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     }
+    ],
+    "sources": [
+     {
+      "name": "NFL.com, Stand 22.12.",
+      "url": "https://www.nfl.com/news/nfl-postseason-probabilities-how-week-16-can-impact-afc-nfc-playoff-pictures"
+     },
+     {
+      "name": "SI, Szenarien",
+      "url": "https://www.si.com/nfl/playoffs/week-16-clinching-scenarios"
+     }
+    ]
+   }
+  },
+  "2026_16_CAR_PIT": {
+   "away": {
+    "rest": 7,
+    "diff": 2.3,
+    "close": "3-3",
+    "defPass": 20,
+    "def": 25,
+    "offRush": 1,
+    "off": 6,
+    "defRush": 29,
+    "offPass": 9,
+    "conf": "NFC",
+    "seed": 4,
+    "clinch": "Division gewonnen"
+   },
+   "home": {
+    "rest": 7,
+    "diff": 1.4,
+    "close": "5-2",
+    "defPass": 6,
+    "def": 5,
+    "offRush": 15,
+    "off": 25,
+    "defRush": 3,
+    "offPass": 25,
+    "conf": "AFC",
+    "seed": 6,
+    "clinch": null
+   },
+   "rating": -0.3,
+   "text": {
+    "level": "mittel",
+    "title": "Steelers brauchen den Sieg mehr",
+    "away": [
+     "Division schon gewonnen, Platz 1 nicht mehr möglich"
+    ],
+    "home": [
+     "Playoff-Chance 96 % bei Sieg, 76 % bei Niederlage",
+     "Divisionssieg 33 % bei Sieg"
+    ],
+    "rest": "Bei den Panthers denkbar, sie können sich kaum noch verbessern.",
+    "coaches": [
+     {
+      "team": "PIT",
+      "text": "Mike McCarthy: niedrige Stufe, Kritik an Offense und Zeitmanagement",
+      "kind": "Meinung",
+      "source": "PFN",
+      "date": "2026-12-21",
+      "url": "https://www.profootballnetwork.com/nfl-coaching-hot-seat-week-16-2026/"
+     }
+    ],
+    "models": [
+     {
+      "name": "ESPN FPI",
+      "home_line": 4,
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     },
+     {
+      "name": "Covers KI",
+      "home_line": 3,
+      "url": "https://www.covers.com/nfl/ai-predictions-week-16-2026"
+     },
+     {
+      "name": "nfelo",
+      "home_line": 2.1,
+      "url": "https://nfeloapp.com/nfl-power-ratings"
+     }
+    ],
+    "experts": [
+     {
+      "name": "Pamela Maldonado",
+      "outlet": "ESPN",
+      "side": "PIT",
+      "score": [
+       20,
+       23
+      ],
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     },
+     {
+      "name": "Eric Moody",
+      "outlet": "ESPN",
+      "side": "CAR",
+      "score": [
+       23,
+       20
+      ],
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     },
+     {
+      "name": "Seth Walder",
+      "outlet": "ESPN",
+      "side": "CAR",
+      "score": [
+       24,
+       19
+      ],
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     }
+    ],
+    "sources": [
+     {
+      "name": "NFL.com, Stand 22.12.",
+      "url": "https://www.nfl.com/news/nfl-postseason-probabilities-how-week-16-can-impact-afc-nfc-playoff-pictures"
+     },
+     {
+      "name": "SI, Szenarien",
+      "url": "https://www.si.com/nfl/playoffs/week-16-clinching-scenarios"
+     }
+    ]
+   }
+  },
+  "2026_16_TEN_LV": {
+   "away": {
+    "rest": 7,
+    "diff": -7.4,
+    "close": "3-6",
+    "defPass": 30,
+    "def": 31,
+    "offRush": 16,
+    "off": 20,
+    "defRush": 22,
+    "offPass": 22,
+    "conf": "AFC",
+    "seed": 14,
+    "clinch": "ausgeschieden"
+   },
+   "home": {
+    "rest": 7,
+    "diff": -5.2,
+    "close": "3-4",
+    "defPass": 28,
+    "def": 29,
+    "offRush": 30,
+    "off": 19,
+    "defRush": 25,
+    "offPass": 16,
+    "conf": "AFC",
+    "seed": 10,
+    "clinch": "ausgeschieden"
+   },
+   "rating": -1.7,
+   "text": {
+    "level": "niedrig",
+    "title": "Beide ausgeschieden",
+    "away": [
+     "Schon ausgeschieden"
+    ],
+    "home": [
+     "Schon ausgeschieden"
+    ],
+    "rest": "Möglich, beide haben sportlich nichts mehr zu gewinnen.",
+    "coaches": [
+     {
+      "team": "TEN",
+      "text": "Robert Saleh: Kandidat, die Defense enttäuscht",
+      "kind": "Meinung",
+      "source": "PFN",
+      "date": "2026-12-21",
+      "url": "https://www.profootballnetwork.com/nfl-coaching-hot-seat-week-16-2026/"
+     }
+    ],
+    "models": [
+     {
+      "name": "ESPN FPI",
+      "home_line": 1,
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     },
+     {
+      "name": "Covers KI",
+      "home_line": 1,
+      "url": "https://www.covers.com/nfl/ai-predictions-week-16-2026"
+     },
+     {
+      "name": "nfelo",
+      "home_line": -0.5,
+      "url": "https://nfeloapp.com/nfl-power-ratings"
+     }
+    ],
+    "experts": [
+     {
+      "name": "Pamela Maldonado",
+      "outlet": "ESPN",
+      "side": "LV",
+      "score": [
+       24,
+       31
+      ],
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     },
+     {
+      "name": "Eric Moody",
+      "outlet": "ESPN",
+      "side": "LV",
+      "score": [
+       24,
+       27
+      ],
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     },
+     {
+      "name": "Seth Walder",
+      "outlet": "ESPN",
+      "side": "LV",
+      "score": [
+       27,
+       30
+      ],
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     }
+    ],
+    "sources": [
+     {
+      "name": "NFL.com, Stand 22.12.",
+      "url": "https://www.nfl.com/news/nfl-postseason-probabilities-how-week-16-can-impact-afc-nfc-playoff-pictures"
+     },
+     {
+      "name": "SI, Szenarien",
+      "url": "https://www.si.com/nfl/playoffs/week-16-clinching-scenarios"
+     }
+    ]
+   }
+  },
+  "2026_16_SF_KC": {
+   "away": {
+    "rest": 10,
+    "diff": 10.6,
+    "close": "5-0",
+    "defPass": 9,
+    "def": 8,
+    "offRush": 5,
+    "off": 1,
+    "defRush": 4,
+    "offPass": 1,
+    "conf": "NFC",
+    "seed": 1,
+    "clinch": "Division gewonnen"
+   },
+   "home": {
+    "rest": 6,
+    "diff": 7.1,
+    "close": "3-3",
+    "defPass": 3,
+    "def": 3,
+    "offRush": 4,
+    "off": 7,
+    "defRush": 5,
+    "offPass": 8,
+    "conf": "AFC",
+    "seed": 5,
+    "clinch": null
+   },
+   "rating": 2.0,
+   "text": {
+    "level": "mittel",
+    "title": "49ers vor Platz 1 der NFC",
+    "away": [
+     "Division schon gewonnen",
+     "Chance auf Platz 1: 98 % bei Sieg, 84 % bei Niederlage"
+    ],
+    "home": [
+     "Playoff-Chance 99 % bei Sieg, 96 % bei Niederlage",
+     "Divisionssieg nur noch 7 %"
+    ],
+    "rest": "Noch unwahrscheinlich, Platz 1 ist nicht sicher.",
+    "coaches": [],
+    "models": [
+     {
+      "name": "ESPN FPI",
+      "home_line": 2.6,
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     },
+     {
+      "name": "Covers KI",
+      "home_line": 3,
+      "url": "https://www.covers.com/nfl/ai-predictions-week-16-2026"
+     },
+     {
+      "name": "nfelo",
+      "home_line": 1.9,
+      "url": "https://nfeloapp.com/nfl-power-ratings"
+     }
+    ],
+    "experts": [
+     {
+      "name": "Pamela Maldonado",
+      "outlet": "ESPN",
+      "side": "SF",
+      "score": [
+       24,
+       20
+      ],
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     },
+     {
+      "name": "Eric Moody",
+      "outlet": "ESPN",
+      "side": "SF",
+      "score": [
+       27,
+       23
+      ],
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     },
+     {
+      "name": "Seth Walder",
+      "outlet": "ESPN",
+      "side": "KC",
+      "score": [
+       23,
+       24
+      ],
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     },
+     {
+      "name": "Jordan Dajani",
+      "outlet": "CBS",
+      "side": "SF",
+      "score": [
+       17,
+       14
+      ],
+      "ats": "KC +3",
+      "url": "https://www.cbssports.com/nfl/news/nfl-week-16-picks-expert-picks-packers-bears-bills-broncos-more/"
+     },
+     {
+      "name": "Jared Dubin",
+      "outlet": "CBS",
+      "side": "SF",
+      "score": [
+       26,
+       20
+      ],
+      "ats": "SF −3",
+      "url": "https://www.cbssports.com/nfl/news/nfl-week-16-picks-expert-picks-packers-bears-bills-broncos-more/"
+     }
+    ],
+    "sources": [
+     {
+      "name": "NFL.com, Stand 22.12.",
+      "url": "https://www.nfl.com/news/nfl-postseason-probabilities-how-week-16-can-impact-afc-nfc-playoff-pictures"
+     },
+     {
+      "name": "SI, Szenarien",
+      "url": "https://www.si.com/nfl/playoffs/week-16-clinching-scenarios"
+     }
+    ]
+   }
+  },
+  "2026_16_JAX_DAL": {
+   "away": {
+    "rest": 7,
+    "diff": 10.2,
+    "close": "3-3",
+    "defPass": 2,
+    "def": 1,
+    "offRush": 12,
+    "off": 11,
+    "defRush": 1,
+    "offPass": 12,
+    "conf": "AFC",
+    "seed": 3,
+    "clinch": "Division gewonnen"
+   },
+   "home": {
+    "rest": 7,
+    "diff": -0.6,
+    "close": "2-7",
+    "defPass": 31,
+    "def": 32,
+    "offRush": 7,
+    "off": 2,
+    "defRush": 32,
+    "offPass": 4,
+    "conf": "NFC",
+    "seed": 12,
+    "clinch": "ausgeschieden"
+   },
+   "rating": 6.8,
+   "text": {
+    "level": "mittel",
+    "title": "Jaguars spielen um Platz 2, Cowboys sind raus",
+    "away": [
+     "Division schon gewonnen",
+     "Chance auf Platz 2: 38 % bei Sieg, 13 % bei Niederlage"
+    ],
+    "home": [
+     "Schon ausgeschieden"
+    ],
+    "rest": "Eher bei den Cowboys möglich.",
+    "coaches": [
+     {
+      "team": "DAL",
+      "text": "Brian Schottenheimer: Besitzer Jerry Jones nannte die Verpflichtung im Radio einen riskanten Schritt",
+      "kind": "Bericht",
+      "source": "Fox Sports Radio",
+      "date": "2026-12-22",
+      "url": "https://www.lvfoxsports.com/2026/12/22/nfl-head-coach-hot-seat-rankings-is-schottenheimer-done-is-sirianni-not-far-after/"
+     }
+    ],
+    "models": [
+     {
+      "name": "ESPN FPI",
+      "home_line": 0.4,
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     },
+     {
+      "name": "Covers KI",
+      "home_line": 2,
+      "url": "https://www.covers.com/nfl/ai-predictions-week-16-2026"
+     },
+     {
+      "name": "nfelo",
+      "home_line": 3.9,
+      "url": "https://nfeloapp.com/nfl-power-ratings"
+     }
+    ],
+    "experts": [
+     {
+      "name": "Pamela Maldonado",
+      "outlet": "ESPN",
+      "side": "JAX",
+      "score": [
+       31,
+       27
+      ],
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     },
+     {
+      "name": "Eric Moody",
+      "outlet": "ESPN",
+      "side": "JAX",
+      "score": [
+       31,
+       27
+      ],
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     },
+     {
+      "name": "Seth Walder",
+      "outlet": "ESPN",
+      "side": "JAX",
+      "score": [
+       24,
+       20
+      ],
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     },
+     {
+      "name": "Jordan Dajani",
+      "outlet": "CBS",
+      "side": "JAX",
+      "score": [
+       33,
+       26
+      ],
+      "ats": "JAX −3,5",
+      "url": "https://www.cbssports.com/nfl/news/nfl-week-16-picks-expert-picks-packers-bears-bills-broncos-more/"
+     },
+     {
+      "name": "Jared Dubin",
+      "outlet": "CBS",
+      "side": "JAX",
+      "score": [
+       30,
+       24
+      ],
+      "ats": "JAX −3,5",
+      "url": "https://www.cbssports.com/nfl/news/nfl-week-16-picks-expert-picks-packers-bears-bills-broncos-more/"
+     }
+    ],
+    "sources": [
+     {
+      "name": "NFL.com, Stand 22.12.",
+      "url": "https://www.nfl.com/news/nfl-postseason-probabilities-how-week-16-can-impact-afc-nfc-playoff-pictures"
+     },
+     {
+      "name": "SI, Szenarien",
+      "url": "https://www.si.com/nfl/playoffs/week-16-clinching-scenarios"
+     }
+    ]
+   }
+  },
+  "2026_16_NYG_DET": {
+   "away": {
+    "rest": 8,
+    "diff": -1.0,
+    "close": "7-2",
+    "defPass": 24,
+    "def": 20,
+    "offRush": 18,
+    "off": 12,
+    "defRush": 11,
+    "offPass": 14,
+    "conf": "NFC",
+    "seed": 3,
+    "clinch": null
+   },
+   "home": {
+    "rest": 8,
+    "diff": 5.9,
+    "close": "7-2",
+    "defPass": 21,
+    "def": 24,
+    "offRush": 6,
+    "off": 4,
+    "defRush": 20,
+    "offPass": 2,
+    "conf": "NFC",
+    "seed": 5,
+    "clinch": null
+   },
+   "rating": -6.2,
+   "text": {
+    "level": "hoch",
+    "title": "Beide spielen um die Division",
+    "away": [
+     "Divisionssieg bei Sieg und ohne Commanders-Sieg",
+     "Playoff-Chance 99 % bei Sieg, 91 % bei Niederlage"
+    ],
+    "home": [
+     "Mit Sieg oder Unentschieden sicher in den Playoffs",
+     "Divisionssieg 50 % bei Sieg, 33 % bei Niederlage"
+    ],
+    "rest": "Unwahrscheinlich.",
+    "coaches": [],
+    "models": [
+     {
+      "name": "ESPN FPI",
+      "home_line": -6.4,
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     },
+     {
+      "name": "Covers KI",
+      "home_line": -9,
+      "url": "https://www.covers.com/nfl/ai-predictions-week-16-2026"
+     },
+     {
+      "name": "nfelo",
+      "home_line": -7.5,
+      "url": "https://nfeloapp.com/nfl-power-ratings"
+     }
+    ],
+    "experts": [
+     {
+      "name": "Pamela Maldonado",
+      "outlet": "ESPN",
+      "side": "DET",
+      "score": [
+       23,
+       31
+      ],
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     },
+     {
+      "name": "Eric Moody",
+      "outlet": "ESPN",
+      "side": "DET",
+      "score": [
+       17,
+       31
+      ],
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     },
+     {
+      "name": "Seth Walder",
+      "outlet": "ESPN",
+      "side": "DET",
+      "score": [
+       22,
+       27
+      ],
+      "url": "https://www.espn.com/nfl/story/_/id/50849746/week-16-picks-predictions-schedule-fantasy-odds-2026"
+     },
+     {
+      "name": "Jordan Dajani",
+      "outlet": "CBS",
+      "side": "DET",
+      "score": [
+       21,
+       28
+      ],
+      "ats": "DET −6",
+      "url": "https://www.cbssports.com/nfl/news/nfl-week-16-picks-expert-picks-packers-bears-bills-broncos-more/"
+     },
+     {
+      "name": "Jared Dubin",
+      "outlet": "CBS",
+      "side": "DET",
+      "score": [
+       17,
+       31
+      ],
+      "ats": "DET −6",
+      "url": "https://www.cbssports.com/nfl/news/nfl-week-16-picks-expert-picks-packers-bears-bills-broncos-more/"
+     }
+    ],
+    "sources": [
+     {
+      "name": "NFL.com, Stand 22.12.",
+      "url": "https://www.nfl.com/news/nfl-postseason-probabilities-how-week-16-can-impact-afc-nfc-playoff-pictures"
+     },
+     {
+      "name": "SI, Szenarien",
+      "url": "https://www.si.com/nfl/playoffs/week-16-clinching-scenarios"
+     }
+    ]
+   }
+  }
+ }
+}

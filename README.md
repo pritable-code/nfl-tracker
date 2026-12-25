@@ -16,7 +16,9 @@ Dauer etwa 30 Minuten, am besten am PC. Menünamen bei Supabase und GitHub könn
 | `supabase/edit-bets.sql` | Supabase SQL Editor, nach `schema.sql`, `manual-bets.sql` und `alt-lines.sql` (ohne Blind-Tipp, Mindesteinsatz 22 €, Wetten bearbeiten) |
 | `supabase/import-overwrite.sql` | Supabase SQL Editor, nach `schema.sql` und `tracking.sql` (ps3838-Import überschreibt passende Handwetten) |
 | `supabase/closing-lines.sql` | Supabase SQL Editor, Reihenfolge egal (Linie bei Kickoff, Linienbewegung) |
+| `supabase/briefing.sql` | Supabase SQL Editor, nach `schema.sql` und `walters.sql` (faire Linie aus dem Briefing, genauerer Walters-Indikator) |
 | `web/index.html` | GitHub-Repository |
+| `briefings/` | Wochendateien für den Briefing-Tab, im GitHub-Repository |
 | `supabase/functions/nfl/` | Quellcode der Funktion, nur für spätere Änderungen |
 
 Die Serverfunktion heißt bei dir **dynamic-worker**.
@@ -85,7 +87,7 @@ Getestet: Datenbank (Zugriffsschutz, Abrechnung, ps3838-Import) gegen lokales Po
 `supabase/walters.sql` einmal im SQL Editor ausführen (wiederholbar, ändert keine bestehende Funktion, Reihenfolge zu den anderen Dateien egal).
 
 - Bei Spread-Wetten trägst du optional **deine faire Linie** für dieselbe Seite ein (beim Erfassen oder später unter Bearbeiten): bis zu welcher Linie du diese Seite noch spielen würdest. Beispiel: Buchmacher BUF −3, du siehst BUF bei −9 = 6 Punkte Vorteil.
-- Die App rechnet die Punkte über die Häufigkeit der Endstand-Abstände seit 2015 (Key Numbers 3, 7, 10, 14) in einen Vorteil um: jeder halbe Punkt zählt die halbe Häufigkeit der Zahl, die er berührt.
+- Die App rechnet die Punkte über die Häufigkeit der Endstand-Abstände seit 2015 bei Spielen mit ähnlicher Linie (Key Numbers 3, 7, 10, 14; feste Werte aus `briefing.sql`) in einen Vorteil um: jeder halbe Punkt zählt die halbe Häufigkeit der Zahl, die er berührt.
 - Empfehlung: 50 % + Vorteil − Break-even der Quote (1 / Quote). Ab 3 Prozentpunkten 1 Unit, ab 6 2 Units, ab 9 3 Units (Maximum). 1 Unit = 22 € (Setup, „Walters-Unit“).
 - Auswertung: Trefferquote, Gewinn und Yield nach Empfehlung und nach Punkte-Unterschied, egal wie viel du wirklich gesetzt hast, plus „Walters-Gewinn“ mit dem empfohlenen Einsatz.
 - Für eigene Analysen: View `bets_walters` (eine Zeile pro Spread-Wette mit fairer Linie: points, edge, units, walters_stake, walters_profit).
@@ -99,3 +101,13 @@ Getestet: Datenbank (Zugriffsschutz, Abrechnung, ps3838-Import) gegen lokales Po
 - Auswertung: Gruppe „Gegen die Schlusslinie“ (besser / gleich / schlechter) und Durchschnitt unter der Tabelle. Langfristig ist das der verlässlichste Hinweis, ob du wirklich Vorteil hast.
 - Credits: nur wenn für ein Spiel im Kickoff-Slot schon eine offene Wette erfasst ist. Hauptmärkte 3 Credits pro Slot (alle Spiele auf einmal), Team Totals 1 Credit pro Spiel mit Team-Total-Wette. Hast du in den 15 Minuten vor Kickoff selbst aktualisiert, wird nichts abgerufen. Etwa 5 Slots pro Woche, also höchstens rund 20 Credits pro Woche. Bei weniger als 20 Credits Rest werden Team Totals übersprungen.
 - Wetten, die erst nach Kickoff erfasst oder importiert werden, bekommen nur dann eine Schlusslinie, wenn für dieses Spiel sowieso abgerufen wurde.
+
+## Briefing pro Spiel
+`supabase/briefing.sql` einmal im SQL Editor ausführen. Die Serverfunktion muss nicht neu deployt werden.
+
+- Spiele > Spiel antippen > Tab „Briefing“. Zuerst siehst du nur Fakten: Teamstärke, Verletzungen, Wetter, Playoff-Lage, Trainerjobs. Dann legst du deine faire Linie fest, erst danach erscheinen Markt, Preis-Check, Modelle und Experten.
+- „Aktualisieren“ oben im Briefing lädt Verletzungen, Wetter und DraftKings-Quoten von ESPN sowie eine neu veröffentlichte Wochendatei, ohne Odds-API-Credits. Quoten bleiben verdeckt, bis deine Linie feststeht. Neue Expertentexte entstehen nur wöchentlich.
+- Die Linie ist danach gesperrt. Spread-Wetten auf das Spiel übernehmen sie automatisch, auch beim ps3838-Import, wenn du sie vor der Wette festgelegt hast.
+- Kosten: keine Odds-API-Credits. Verletzungen, Wetter und DraftKings-Quoten kommen im Browser von ESPN, Pinnacle-Quoten nur aus schon gespeicherten Abrufen.
+- Zahlen und Texte der Woche stehen in `briefings/<Saison>_<Woche>.json`, siehe `briefings/README.md`.
+- Der Walters-Indikator zählt für die 3 jetzt 9,1 % statt 14,9 %. Alte Empfehlungen in der Auswertung werden mit den neuen Werten gerechnet und fallen niedriger aus.
