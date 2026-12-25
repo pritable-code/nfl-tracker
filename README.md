@@ -106,6 +106,7 @@ Getestet: Datenbank (Zugriffsschutz, Abrechnung, ps3838-Import) gegen lokales Po
 `supabase/briefing.sql` einmal im SQL Editor ausführen. Die Serverfunktion muss nicht neu deployt werden.
 
 - Spiele > Spiel antippen > Tab „Briefing“. Zuerst siehst du nur Fakten: Teamstärke, Verletzungen, Wetter, Playoff-Lage, Trainerjobs. Dann legst du deine faire Linie fest, erst danach erscheinen Markt, Preis-Check, Modelle und Experten.
+- „Aktualisieren“ oben im Briefing lädt Verletzungen, Wetter und DraftKings-Quoten von ESPN sowie eine neu veröffentlichte Wochendatei, ohne Odds-API-Credits. Quoten bleiben verdeckt, bis deine Linie feststeht. Neue Expertentexte entstehen nur wöchentlich.
 - Die Linie ist danach gesperrt. Spread-Wetten auf das Spiel übernehmen sie automatisch, auch beim ps3838-Import, wenn du sie vor der Wette festgelegt hast.
 - Kosten: keine Odds-API-Credits. Verletzungen, Wetter und DraftKings-Quoten kommen im Browser von ESPN, Pinnacle-Quoten nur aus schon gespeicherten Abrufen.
 - Zahlen und Texte der Woche stehen in `briefings/<Saison>_<Woche>.json`, siehe `briefings/README.md`.

@@ -1381,13 +1381,17 @@ async function viewGame(id){
 // (Zahlen und Texte, wöchentlich von Claude) und die schon gespeicherten Pinnacle-Quoten. Kein Abruf bei The Odds API.
 const BRIEF={week:{},espn:{},open:{},pick:{}};
 const espnJson=async u=>{const r=await fetch('https://site.api.espn.com/apis/site/v2/sports/football/nfl/'+u);if(!r.ok)throw new Error(`ESPN ${r.status}`);return r.json()};
-async function loadBriefWeek(g){
+// force = Aktualisieren-Knopf: immer neu laden, bei einem Fehler bleiben die alten Daten stehen
+async function loadBriefWeek(g,force){
   const k=`${g.season}_${g.week}`;
-  if(BRIEF.week[k]===undefined)BRIEF.week[k]=await fetch(`briefings/${k}.json`,{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null);
+  if(force||BRIEF.week[k]===undefined){
+    const d=await fetch(`briefings/${k}.json`,{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null);
+    BRIEF.week[k]=d||BRIEF.week[k]||null;
+  }
   return BRIEF.week[k];
 }
-async function loadEspnGame(g){
-  const c=BRIEF.espn[g.game_id];if(c&&Date.now()-c.at<3e5)return c.d;
+async function loadEspnGame(g,force){
+  const c=BRIEF.espn[g.game_id];if(!force&&c&&Date.now()-c.at<3e5)return c.d;
   const day=new Date(g.kickoff).toLocaleDateString('en-CA',{timeZone:'America/New_York'}).replace(/-/g,'');
   const want=[liveAbbr(g.away_team),liveAbbr(g.home_team)].sort().join();
   const e=((await espnJson(`scoreboard?dates=${day}`)).events||[]).find(e=>(e.competitions?.[0]?.competitors||[]).map(x=>x.team?.abbreviation).sort().join()===want);
@@ -1424,7 +1428,7 @@ function dkOdds(d){
 const extLink=(u,t)=>/^https:\/\//.test(u||'')?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`:esc(t);
 const dayText=v=>v?new Date(v).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'}):'';
 async function briefing(id,g,ctx){
-  const box=$('#brief');box.innerHTML='<div class="card"><p class="mut">Briefing lädt …</p></div>';
+  const box=$('#brief');if(!box.children.length)box.innerHTML='<div class="card"><p class="mut">Briefing lädt …</p></div>';
   let espnErr=null,fairErr=null;
   const [week,espn,fair]=await Promise.all([loadBriefWeek(g),g.kickoff?loadEspnGame(g).catch(e=>{espnErr=e.message;return null}):null,
     loadFair(g.game_id).catch(e=>{fairErr=e.message;return null}),loadMargins()]);
@@ -1435,6 +1439,13 @@ async function briefing(id,g,ctx){
     +(ctx.open||fair!=null?briefPick(g,fair,fairErr,show):'')
     +(show?briefMarket(g,ctx,espn,fair)+briefViews(g,b,t,fair):'');
   const again=()=>briefing(id,g,ctx),out=$('#brFair');
+  // Aktualisieren: ESPN, Wochendatei und gespeicherte Daten neu laden. Kein Abruf bei The Odds API, also keine Credits.
+  if($('#brLoad'))$('#brLoad').onclick=e=>run(e.currentTarget,async()=>{
+    let err=null;const before=BRIEF.week[`${g.season}_${g.week}`]?.text_updated;
+    const [w]=await Promise.all([loadBriefWeek(g,true),loadEspnGame(g,true).catch(x=>{err=x.message})]);
+    if(id!==rid)return;
+    const y=window.scrollY;await render();window.scrollTo(0,y);
+    toast(err?`ESPN nicht erreichbar (${err}), der alte Stand bleibt`:w?.text_updated&&w.text_updated!==before?'✓ Aktualisiert, neue Texte geladen':'✓ Aktualisiert',!!err)});
   if(!out||fair!=null)return;
   // pick = Handicap Heimteam; + geht Richtung Auswärtsteam
   const step=d=>{BRIEF.pick[g.game_id]=Math.max(-28,Math.min(28,(BRIEF.pick[g.game_id]||0)+d));out.textContent=lineText(g,BRIEF.pick[g.game_id])};
@@ -1467,7 +1478,7 @@ function briefFacts(g,ctx,week,espn,espnErr,a,h,t){
   const duel=last?`${same?'Hinspiel':'Letztes Duell'} am ${new Date(last.gameday).toLocaleDateString('de-DE')}: ${last.away_team} ${last.away_score}:${last.home_score} ${last.home_team}${last.game_type!=='REG'?' (Playoffs)':''}`:'Noch kein Duell gespeichert';
   const side=(x,d,l)=>`<div><b>${esc(teamName(x)||x)}</b>${d.seed?` <span class="mut sm">Platz ${d.seed} ${esc(d.conf||'')}</span>`:''}<ul class="br-list">${(l?.length?l:d.clinch?[d.clinch]:['Keine Angabe']).map(i=>`<li>${esc(i)}</li>`).join('')}</ul></div>`;
   const lvl={hoch:'open',mittel:'warn',niedrig:''}[t.level];
-  return `<section class="card"><div class="card-h"><h2>${esc(A)} gegen ${esc(H)}</h2><span class="mut sm">${week?.updated?'Stand '+when(week.updated):''}</span></div>
+  return `<section class="card"><div class="card-h"><div><h2>${esc(A)} gegen ${esc(H)}</h2><p class="mut sm">${ctx.open&&BRIEF.espn[g.game_id]?`ESPN: ${when(BRIEF.espn[g.game_id].at)}`:''}${week?.text_updated||week?.updated?`${ctx.open&&BRIEF.espn[g.game_id]?'<br>':''}Texte: ${when(week.text_updated||week.updated)}`:''}</p></div>${ctx.open?`<button type="button" class="btn sm" id="brLoad">${ICON.refresh} Aktualisieren</button>`:''}</div>
       ${nums?nums+'<p class="mut sm" style="margin:8px 0 0">Ränge unter 32 Teams nach erwarteten Punkten pro Spielzug (EPA). Blau = besser.</p>':'<p class="mut">Für diese Woche gibt es noch keine Briefing-Datei. Verletzungen, deine Linie und der Markt funktionieren trotzdem.</p>'}
       ${weather?`<p class="mut sm" style="margin:8px 0 0">Wetter: ${esc(weather)}</p>`:''}</section>
     <section class="card"><div class="card-h"><h2>Wer fehlt</h2><span class="mut sm">${ctx.open&&espn?'ESPN':'nflverse'}</span></div>
