@@ -17,6 +17,7 @@ Dauer etwa 30 Minuten, am besten am PC. Menünamen bei Supabase und GitHub könn
 | `supabase/import-overwrite.sql` | Supabase SQL Editor, nach `schema.sql` und `tracking.sql` (ps3838-Import überschreibt passende Handwetten) |
 | `supabase/closing-lines.sql` | Supabase SQL Editor, Reihenfolge egal (Linie bei Kickoff, Linienbewegung) |
 | `supabase/briefing.sql` | Supabase SQL Editor, nach `schema.sql` und `walters.sql` (faire Linie aus dem Briefing, genauerer Walters-Indikator) |
+| `supabase/paper.sql` | Supabase SQL Editor, nach `briefing.sql` und `closing-lines.sql` (Paper Bets mit eigener Bankroll) |
 | `web/index.html` | GitHub-Repository |
 | `briefings/` | Wochendateien für den Briefing-Tab, im GitHub-Repository |
 | `supabase/functions/nfl/` | Quellcode der Funktion, nur für spätere Änderungen |
@@ -111,3 +112,14 @@ Getestet: Datenbank (Zugriffsschutz, Abrechnung, ps3838-Import) gegen lokales Po
 - Kosten: keine Odds-API-Credits. Verletzungen, Wetter und DraftKings-Quoten kommen im Browser von ESPN, Pinnacle-Quoten nur aus schon gespeicherten Abrufen.
 - Zahlen und Texte der Woche stehen in `briefings/<Saison>_<Woche>.json`, siehe `briefings/README.md`.
 - Der Walters-Indikator zählt für die 3 jetzt 9,1 % statt 14,9 %. Alte Empfehlungen in der Auswertung werden mit den neuen Werten gerechnet und fallen niedriger aus.
+
+## Paper Betting gegen Pinnacle
+`supabase/paper.sql` einmal im SQL Editor ausführen. Die Serverfunktion muss nicht neu deployt werden.
+
+- Oben auf „Wetten“ und „Auswertung“ schaltest du zwischen **Paper** und **Echtgeld** um. Beide haben eine eigene Bankroll und eigene Statistik. Alle bisherigen Wetten bleiben Echtgeld.
+- Ablauf: Spiel antippen, Startlinie anpassen und Grund wählen, festlegen. Erst dann erscheinen die Quoten, auch im Tab „Quoten“.
+- Die Startlinie kommt aus den Endständen der laufenden und der zwei Saisons davor (gleiche Rechnung wie `ratings()` in `tools/briefing.py`). Sie kennt keine Verletzungen und ist kein Wettsignal: Im Test seit 2015 war sie etwas ungenauer als der Spread.
+- Ab 2 Punkten Abstand zu Pinnacle erscheint der Knopf für die Paper Bet, mit der gespeicherten Pinnacle-Quote (höchstens 30 Minuten alt). Eine Paper Bet pro Spiel und Markt, nachträglich nicht änderbar.
+- „Schlägst du Pinnacle?“ in der Auswertung: dein Preis gegen den fairen Preis kurz vor Kickoff (ohne Marge). Bei anderer Linie zählen die Punkte dazwischen nach Häufigkeit der Endstand-Abstände. Totals und Team Totals zählen dort nur bei gleicher Linie.
+- Credits: „Pinnacle-Linie holen“ lädt den Spread für alle Spiele auf einmal und gilt 30 Minuten. Dazu kommt der Abruf kurz vor Kickoff wie bei echten Wetten (3 Credits pro Kickoff-Slot mit offener Wette).
+- Die View `bets_walters` enthält auch Paper Bets.
