@@ -1,0 +1,1806 @@
+{
+ "season": 2026,
+ "week": 17,
+ "updated": "2026-12-31T10:36:50+00:00",
+ "text_updated": "2026-12-31T10:39:03+00:00",
+ "games": {
+  "2026_17_BAL_CIN": {
+   "away": {
+    "rest": 4,
+    "diff": -3.5,
+    "close": "4-6",
+    "off": 22,
+    "offRush": 16,
+    "defRush": 15,
+    "offPass": 23,
+    "def": 14,
+    "defPass": 18,
+    "conf": "AFC",
+    "seed": 12,
+    "clinch": "ausgeschieden"
+   },
+   "home": {
+    "rest": 5,
+    "diff": 5.3,
+    "close": "3-3",
+    "off": 4,
+    "offRush": 14,
+    "defRush": 26,
+    "offPass": 3,
+    "def": 21,
+    "defPass": 19,
+    "conf": "AFC",
+    "seed": 4,
+    "clinch": null
+   },
+   "rating": -5.1,
+   "text": {
+    "level": "mittel",
+    "title": "Bengals können die Division gewinnen",
+    "away": [
+     "Schon ausgeschieden"
+    ],
+    "home": [
+     "Mit Sieg AFC North gewonnen",
+     "Playoffs auch bei Niederlage zu 99 % sicher"
+    ],
+    "rest": "Bei den Bengals unwahrscheinlich, eher bei den Ravens möglich.",
+    "coaches": [],
+    "models": [
+     {
+      "name": "ESPN FPI (aus Siegchance)",
+      "home_line": -9.4,
+      "url": "https://www.espn.com/nfl/fpi"
+     },
+     {
+      "name": "Covers KI",
+      "home_line": -7,
+      "url": "https://www.covers.com/nfl/ai-predictions-week-17-2026"
+     },
+     {
+      "name": "nfelo",
+      "home_line": -4.8,
+      "url": "https://nfeloapp.com/nfl-power-ratings"
+     }
+    ],
+    "experts": [
+     {
+      "name": "John Breech",
+      "outlet": "CBS",
+      "side": "CIN",
+      "score": [
+       20,
+       30
+      ],
+      "url": "https://www.cbssports.com/nfl/news/nfl-week-17-picks-and-score-predictions-lions-stun-bears-nfc-north/"
+     },
+     {
+      "name": "Pete Prisco",
+      "outlet": "CBS",
+      "side": "CIN",
+      "score": [
+       17,
+       31
+      ],
+      "url": "https://www.cbssports.com/nfl/news/pete-priscos-week-17-nfl-picks-odds-predictions/"
+     },
+     {
+      "name": "Cody Williams",
+      "outlet": "FanSided",
+      "side": "CIN",
+      "ats": "CIN −10,5",
+      "url": "https://fansided.com/nfl/nfl-week-17-picks-and-predictions-straight-up-and-ats-lions-bears-giants-cowboys-and-more"
+     }
+    ],
+    "sources": [
+     {
+      "name": "NFL.com, Chancen (29.12.)",
+      "url": "https://www.nfl.com/news/nfl-postseason-probabilities-how-week-17-can-impact-afc-nfc-playoff-pictures"
+     },
+     {
+      "name": "NFL, Szenarien",
+      "url": "https://media.nfl.com/football-information/2026/playoff-scenarios/week-17-playoff-scenarios"
+     },
+     {
+      "name": "Bleacher Report, Ausscheiden (29.12.)",
+      "url": "https://bleacherreport.com/articles/25550120-nfl-playoff-picture-2026-27-bracket-clinching-and-elimination-scenarios-week-17"
+     }
+    ]
+   }
+  },
+  "2026_17_NO_ATL": {
+   "away": {
+    "rest": 7,
+    "diff": -3.0,
+    "close": "3-5",
+    "off": 20,
+    "offRush": 24,
+    "defRush": 31,
+    "offPass": 19,
+    "def": 22,
+    "defPass": 14,
+    "conf": "NFC",
+    "seed": 12,
+    "clinch": "ausgeschieden"
+   },
+   "home": {
+    "rest": 7,
+    "diff": -7.3,
+    "close": "1-4",
+    "off": 28,
+    "offRush": 12,
+    "defRush": 16,
+    "offPass": 31,
+    "def": 26,
+    "defPass": 26,
+    "conf": "NFC",
+    "seed": 14,
+    "clinch": "ausgeschieden"
+   },
+   "rating": 1.4,
+   "text": {
+    "level": "niedrig",
+    "title": "Beide ausgeschieden, Moore unter Druck",
+    "away": [
+     "Schon ausgeschieden"
+    ],
+    "home": [
+     "Schon ausgeschieden"
+    ],
+    "rest": "Möglich, beide haben sportlich nichts mehr zu gewinnen.",
+    "coaches": [
+     {
+      "team": "NO",
+      "text": "Kellen Moore: Dan Graziano hält ihn für nicht besonders sicher",
+      "kind": "Bericht",
+      "source": "ESPN",
+      "date": "2026-12-30",
+      "url": "https://www.espn.com/nfl/story/_/id/50909936/week-17-buzz-predictions-coaching-graziano-fowler-2026"
+     }
+    ],
+    "models": [
+     {
+      "name": "ESPN FPI (aus Siegchance)",
+      "home_line": 3.5,
+      "url": "https://www.espn.com/nfl/fpi"
+     },
+     {
+      "name": "Covers KI",
+      "home_line": 1,
+      "url": "https://www.covers.com/nfl/ai-predictions-week-17-2026"
+     },
+     {
+      "name": "nfelo",
+      "home_line": 1.0,
+      "url": "https://nfeloapp.com/nfl-power-ratings"
+     }
+    ],
+    "experts": [
+     {
+      "name": "John Breech",
+      "outlet": "CBS",
+      "side": "NO",
+      "score": [
+       27,
+       24
+      ],
+      "url": "https://www.cbssports.com/nfl/news/nfl-week-17-picks-and-score-predictions-lions-stun-bears-nfc-north/"
+     },
+     {
+      "name": "Pete Prisco",
+      "outlet": "CBS",
+      "side": "ATL",
+      "score": [
+       26,
+       27
+      ],
+      "url": "https://www.cbssports.com/nfl/news/pete-priscos-week-17-nfl-picks-odds-predictions/"
+     },
+     {
+      "name": "Cody Williams",
+      "outlet": "FanSided",
+      "side": "ATL",
+      "ats": "ATL +3",
+      "url": "https://fansided.com/nfl/nfl-week-17-picks-and-predictions-straight-up-and-ats-lions-bears-giants-cowboys-and-more"
+     }
+    ],
+    "sources": [
+     {
+      "name": "NFL.com, Chancen (29.12.)",
+      "url": "https://www.nfl.com/news/nfl-postseason-probabilities-how-week-17-can-impact-afc-nfc-playoff-pictures"
+     },
+     {
+      "name": "NFL, Szenarien",
+      "url": "https://media.nfl.com/football-information/2026/playoff-scenarios/week-17-playoff-scenarios"
+     },
+     {
+      "name": "Bleacher Report, Ausscheiden (29.12.)",
+      "url": "https://bleacherreport.com/articles/25550120-nfl-playoff-picture-2026-27-bracket-clinching-and-elimination-scenarios-week-17"
+     }
+    ]
+   }
+  },
+  "2026_17_SEA_CAR": {
+   "away": {
+    "rest": 9,
+    "diff": 7.6,
+    "close": "5-4",
+    "off": 12,
+    "offRush": 23,
+    "defRush": 3,
+    "offPass": 7,
+    "def": 4,
+    "defPass": 5,
+    "conf": "NFC",
+    "seed": 7,
+    "clinch": null
+   },
+   "home": {
+    "rest": 7,
+    "diff": 2.8,
+    "close": "3-3",
+    "off": 7,
+    "offRush": 4,
+    "defRush": 27,
+    "offPass": 8,
+    "def": 18,
+    "defPass": 15,
+    "conf": "NFC",
+    "seed": 3,
+    "clinch": "Division gewonnen"
+   },
+   "rating": 3.5,
+   "text": {
+    "level": "mittel",
+    "title": "Seahawks brauchen den Sieg mehr",
+    "away": [
+     "Mit Sieg oder Unentschieden sicher in den Playoffs",
+     "Playoff-Chance 83 % bei Niederlage"
+    ],
+    "home": [
+     "Division schon gewonnen",
+     "Chance auf Platz 3: 92 % bei Sieg, derzeit 72 %"
+    ],
+    "rest": "Panthers-Coach Dave Canales sieht laut Bericht derzeit keinen Grund zum Schonen.",
+    "coaches": [],
+    "models": [
+     {
+      "name": "ESPN FPI (aus Siegchance)",
+      "home_line": 3.2,
+      "url": "https://www.espn.com/nfl/fpi"
+     },
+     {
+      "name": "Covers KI",
+      "home_line": 6,
+      "url": "https://www.covers.com/nfl/ai-predictions-week-17-2026"
+     },
+     {
+      "name": "nfelo",
+      "home_line": 5.6,
+      "url": "https://nfeloapp.com/nfl-power-ratings"
+     }
+    ],
+    "experts": [
+     {
+      "name": "John Breech",
+      "outlet": "CBS",
+      "side": "SEA",
+      "score": [
+       27,
+       23
+      ],
+      "url": "https://www.cbssports.com/nfl/news/nfl-week-17-picks-and-score-predictions-lions-stun-bears-nfc-north/"
+     },
+     {
+      "name": "Pete Prisco",
+      "outlet": "CBS",
+      "side": "SEA",
+      "score": [
+       20,
+       16
+      ],
+      "url": "https://www.cbssports.com/nfl/news/pete-priscos-week-17-nfl-picks-odds-predictions/"
+     },
+     {
+      "name": "Cody Williams",
+      "outlet": "FanSided",
+      "side": "SEA",
+      "ats": "SEA −3,5",
+      "url": "https://fansided.com/nfl/nfl-week-17-picks-and-predictions-straight-up-and-ats-lions-bears-giants-cowboys-and-more"
+     }
+    ],
+    "sources": [
+     {
+      "name": "NFL.com, Chancen (29.12.)",
+      "url": "https://www.nfl.com/news/nfl-postseason-probabilities-how-week-17-can-impact-afc-nfc-playoff-pictures"
+     },
+     {
+      "name": "NFL, Szenarien",
+      "url": "https://media.nfl.com/football-information/2026/playoff-scenarios/week-17-playoff-scenarios"
+     },
+     {
+      "name": "Bleacher Report, Ausscheiden (29.12.)",
+      "url": "https://bleacherreport.com/articles/25550120-nfl-playoff-picture-2026-27-bracket-clinching-and-elimination-scenarios-week-17"
+     },
+     {
+      "name": "Schonung (30.12.)",
+      "url": "https://www.koogaprops.com/nfl-teams-resting-starters"
+     }
+    ]
+   }
+  },
+  "2026_17_IND_CLE": {
+   "away": {
+    "rest": 8,
+    "diff": -5.8,
+    "close": "2-6",
+    "off": 29,
+    "offRush": 8,
+    "defRush": 29,
+    "offPass": 32,
+    "def": 19,
+    "defPass": 16,
+    "conf": "AFC",
+    "seed": 13,
+    "clinch": "ausgeschieden"
+   },
+   "home": {
+    "rest": 7,
+    "diff": -1.0,
+    "close": "6-5",
+    "off": 23,
+    "offRush": 27,
+    "defRush": 10,
+    "offPass": 21,
+    "def": 10,
+    "defPass": 11,
+    "conf": "AFC",
+    "seed": 8,
+    "clinch": null
+   },
+   "rating": -3.7,
+   "text": {
+    "level": "hoch",
+    "title": "Browns kämpfen um die Playoffs",
+    "away": [
+     "Schon ausgeschieden"
+    ],
+    "home": [
+     "Playoff-Chance 56 % bei Sieg, 11 % bei Niederlage",
+     "Raus bei Niederlage und Siegen von Patriots und Steelers"
+    ],
+    "rest": "Eher bei den Colts möglich.",
+    "coaches": [
+     {
+      "team": "IND",
+      "text": "Shane Steichen: PFN erwartet einen Neuanfang ohne ihn",
+      "kind": "Meinung",
+      "source": "PFN",
+      "date": "2026-12-28",
+      "url": "https://www.profootballnetwork.com/nfl-coaches-hot-seat-week-17-2026/"
+     }
+    ],
+    "models": [
+     {
+      "name": "ESPN FPI (aus Siegchance)",
+      "home_line": -0.2,
+      "url": "https://www.espn.com/nfl/fpi"
+     },
+     {
+      "name": "Covers KI",
+      "home_line": -3,
+      "url": "https://www.covers.com/nfl/ai-predictions-week-17-2026"
+     },
+     {
+      "name": "nfelo",
+      "home_line": -5.7,
+      "url": "https://nfeloapp.com/nfl-power-ratings"
+     }
+    ],
+    "experts": [
+     {
+      "name": "John Breech",
+      "outlet": "CBS",
+      "side": "CLE",
+      "score": [
+       17,
+       20
+      ],
+      "url": "https://www.cbssports.com/nfl/news/nfl-week-17-picks-and-score-predictions-lions-stun-bears-nfc-north/"
+     },
+     {
+      "name": "Pete Prisco",
+      "outlet": "CBS",
+      "side": "CLE",
+      "score": [
+       14,
+       20
+      ],
+      "url": "https://www.cbssports.com/nfl/news/pete-priscos-week-17-nfl-picks-odds-predictions/"
+     },
+     {
+      "name": "Cody Williams",
+      "outlet": "FanSided",
+      "side": "CLE",
+      "ats": "CLE −4,5",
+      "url": "https://fansided.com/nfl/nfl-week-17-picks-and-predictions-straight-up-and-ats-lions-bears-giants-cowboys-and-more"
+     }
+    ],
+    "sources": [
+     {
+      "name": "NFL.com, Chancen (29.12.)",
+      "url": "https://www.nfl.com/news/nfl-postseason-probabilities-how-week-17-can-impact-afc-nfc-playoff-pictures"
+     },
+     {
+      "name": "NFL, Szenarien",
+      "url": "https://media.nfl.com/football-information/2026/playoff-scenarios/week-17-playoff-scenarios"
+     },
+     {
+      "name": "Bleacher Report, Ausscheiden (29.12.)",
+      "url": "https://bleacherreport.com/articles/25550120-nfl-playoff-picture-2026-27-bracket-clinching-and-elimination-scenarios-week-17"
+     }
+    ]
+   }
+  },
+  "2026_17_NYG_DAL": {
+   "away": {
+    "rest": 6,
+    "diff": -1.4,
+    "close": "7-3",
+    "off": 16,
+    "offRush": 20,
+    "defRush": 8,
+    "offPass": 17,
+    "def": 20,
+    "defPass": 25,
+    "conf": "NFC",
+    "seed": 4,
+    "clinch": null
+   },
+   "home": {
+    "rest": 7,
+    "diff": -1.0,
+    "close": "2-8",
+    "off": 3,
+    "offRush": 5,
+    "defRush": 32,
+    "offPass": 5,
+    "def": 32,
+    "defPass": 31,
+    "conf": "NFC",
+    "seed": 13,
+    "clinch": "ausgeschieden"
+   },
+   "rating": -0.8,
+   "text": {
+    "level": "hoch",
+    "title": "Giants spielen um die NFC East",
+    "away": [
+     "Chance auf den Divisionssieg: 94 % bei Sieg, 66 % bei Niederlage",
+     "Division sicher bei Sieg und ohne Commanders-Sieg am Samstag",
+     "Quarterback J.J. McCarthy verletzt (Daumen), Winston übernimmt laut ESPN"
+    ],
+    "home": [
+     "Schon ausgeschieden"
+    ],
+    "rest": "Eher bei den Cowboys möglich.",
+    "coaches": [
+     {
+      "team": "DAL",
+      "text": "Brian Schottenheimer: PFN rät dem Klub, über einen Wechsel nachzudenken",
+      "kind": "Meinung",
+      "source": "PFN",
+      "date": "2026-12-28",
+      "url": "https://www.profootballnetwork.com/nfl-coaches-hot-seat-week-17-2026/"
+     }
+    ],
+    "models": [
+     {
+      "name": "ESPN FPI (aus Siegchance)",
+      "home_line": -5,
+      "url": "https://www.espn.com/nfl/fpi"
+     },
+     {
+      "name": "Covers KI",
+      "home_line": -6,
+      "url": "https://www.covers.com/nfl/ai-predictions-week-17-2026"
+     },
+     {
+      "name": "nfelo",
+      "home_line": -1.1,
+      "url": "https://nfeloapp.com/nfl-power-ratings"
+     }
+    ],
+    "experts": [
+     {
+      "name": "John Breech",
+      "outlet": "CBS",
+      "side": "NYG",
+      "score": [
+       23,
+       20
+      ],
+      "url": "https://www.cbssports.com/nfl/news/nfl-week-17-picks-and-score-predictions-lions-stun-bears-nfc-north/"
+     },
+     {
+      "name": "Pete Prisco",
+      "outlet": "CBS",
+      "side": "DAL",
+      "score": [
+       23,
+       31
+      ],
+      "url": "https://www.cbssports.com/nfl/news/pete-priscos-week-17-nfl-picks-odds-predictions/"
+     },
+     {
+      "name": "Cody Williams",
+      "outlet": "FanSided",
+      "side": "DAL",
+      "ats": "DAL −3",
+      "url": "https://fansided.com/nfl/nfl-week-17-picks-and-predictions-straight-up-and-ats-lions-bears-giants-cowboys-and-more"
+     }
+    ],
+    "sources": [
+     {
+      "name": "NFL.com, Chancen (29.12.)",
+      "url": "https://www.nfl.com/news/nfl-postseason-probabilities-how-week-17-can-impact-afc-nfc-playoff-pictures"
+     },
+     {
+      "name": "NFL, Szenarien",
+      "url": "https://media.nfl.com/football-information/2026/playoff-scenarios/week-17-playoff-scenarios"
+     },
+     {
+      "name": "Bleacher Report, Ausscheiden (29.12.)",
+      "url": "https://bleacherreport.com/articles/25550120-nfl-playoff-picture-2026-27-bracket-clinching-and-elimination-scenarios-week-17"
+     }
+    ]
+   }
+  },
+  "2026_17_WAS_JAX": {
+   "away": {
+    "rest": 7,
+    "diff": -0.9,
+    "close": "5-5",
+    "off": 18,
+    "offRush": 13,
+    "defRush": 6,
+    "offPass": 20,
+    "def": 15,
+    "defPass": 21,
+    "conf": "NFC",
+    "seed": 10,
+    "clinch": null
+   },
+   "home": {
+    "rest": 6,
+    "diff": 9.9,
+    "close": "4-3",
+    "off": 11,
+    "offRush": 10,
+    "defRush": 1,
+    "offPass": 13,
+    "def": 1,
+    "defPass": 3,
+    "conf": "AFC",
+    "seed": 3,
+    "clinch": "Division gewonnen"
+   },
+   "rating": -9.2,
+   "text": {
+    "level": "hoch",
+    "title": "Commanders brauchen den Sieg",
+    "away": [
+     "Nur noch über den Divisionssieg im Rennen",
+     "Raus bei Niederlage und Sieg oder Unentschieden der Giants am Sonntag"
+    ],
+    "home": [
+     "Division schon gewonnen",
+     "Chance auf Platz 2: 52 % bei Sieg, 28 % bei Niederlage"
+    ],
+    "rest": "Bei den Jaguars keine Aussage dazu gefunden, Platz 2 ist aber noch offen.",
+    "coaches": [
+     {
+      "team": "WAS",
+      "text": "Dan Quinn: kann seinen Job laut ESPN noch retten, sicher ist es nicht",
+      "kind": "Bericht",
+      "source": "ESPN",
+      "date": "2026-12-30",
+      "url": "https://www.espn.com/nfl/story/_/id/50909936/week-17-buzz-predictions-coaching-graziano-fowler-2026"
+     }
+    ],
+    "models": [
+     {
+      "name": "ESPN FPI (aus Siegchance)",
+      "home_line": -9.3,
+      "url": "https://www.espn.com/nfl/fpi"
+     },
+     {
+      "name": "Covers KI",
+      "home_line": -7,
+      "url": "https://www.covers.com/nfl/ai-predictions-week-17-2026"
+     },
+     {
+      "name": "nfelo",
+      "home_line": -7.9,
+      "url": "https://nfeloapp.com/nfl-power-ratings"
+     }
+    ],
+    "experts": [
+     {
+      "name": "John Breech",
+      "outlet": "CBS",
+      "side": "WAS",
+      "score": [
+       27,
+       24
+      ],
+      "url": "https://www.cbssports.com/nfl/news/nfl-week-17-picks-and-score-predictions-lions-stun-bears-nfc-north/"
+     },
+     {
+      "name": "Pete Prisco",
+      "outlet": "CBS",
+      "side": "JAX",
+      "score": [
+       20,
+       30
+      ],
+      "url": "https://www.cbssports.com/nfl/news/pete-priscos-week-17-nfl-picks-odds-predictions/"
+     },
+     {
+      "name": "Cody Williams",
+      "outlet": "FanSided",
+      "side": "JAX",
+      "ats": "WAS +6,5",
+      "url": "https://fansided.com/nfl/nfl-week-17-picks-and-predictions-straight-up-and-ats-lions-bears-giants-cowboys-and-more"
+     }
+    ],
+    "sources": [
+     {
+      "name": "NFL.com, Chancen (29.12.)",
+      "url": "https://www.nfl.com/news/nfl-postseason-probabilities-how-week-17-can-impact-afc-nfc-playoff-pictures"
+     },
+     {
+      "name": "NFL, Szenarien",
+      "url": "https://media.nfl.com/football-information/2026/playoff-scenarios/week-17-playoff-scenarios"
+     },
+     {
+      "name": "Bleacher Report, Ausscheiden (29.12.)",
+      "url": "https://bleacherreport.com/articles/25550120-nfl-playoff-picture-2026-27-bracket-clinching-and-elimination-scenarios-week-17"
+     },
+     {
+      "name": "Schonung (30.12.)",
+      "url": "https://www.koogaprops.com/nfl-teams-resting-starters"
+     }
+    ]
+   }
+  },
+  "2026_17_KC_LAC": {
+   "away": {
+    "rest": 6,
+    "diff": 7.3,
+    "close": "3-3",
+    "off": 6,
+    "offRush": 3,
+    "defRush": 4,
+    "offPass": 9,
+    "def": 2,
+    "defPass": 2,
+    "conf": "AFC",
+    "seed": 5,
+    "clinch": null
+   },
+   "home": {
+    "rest": 6,
+    "diff": -7.7,
+    "close": "2-5",
+    "off": 32,
+    "offRush": 31,
+    "defRush": 24,
+    "offPass": 28,
+    "def": 25,
+    "defPass": 24,
+    "conf": "AFC",
+    "seed": 14,
+    "clinch": "ausgeschieden"
+   },
+   "rating": 6.3,
+   "text": {
+    "level": "mittel",
+    "title": "Chiefs fast durch, Harbaugh unter Druck",
+    "away": [
+     "Mit Sieg oder Unentschieden sicher in den Playoffs",
+     "Playoffs auch bei Niederlage zu über 99 % sicher",
+     "Chance auf den Divisionssieg: 14 %"
+    ],
+    "home": [
+     "Schon ausgeschieden"
+    ],
+    "rest": "Eher bei den Chargers möglich.",
+    "coaches": [
+     {
+      "team": "LAC",
+      "text": "Jim Harbaugh: über seine Zukunft wird laut ESPN nach der Saison gesprochen",
+      "kind": "Bericht",
+      "source": "ESPN",
+      "date": "2026-12-30",
+      "url": "https://www.espn.com/nfl/story/_/id/50909936/week-17-buzz-predictions-coaching-graziano-fowler-2026"
+     }
+    ],
+    "models": [
+     {
+      "name": "ESPN FPI (aus Siegchance)",
+      "home_line": 7.6,
+      "url": "https://www.espn.com/nfl/fpi"
+     },
+     {
+      "name": "Covers KI",
+      "home_line": 10,
+      "url": "https://www.covers.com/nfl/ai-predictions-week-17-2026"
+     },
+     {
+      "name": "nfelo",
+      "home_line": 8.0,
+      "url": "https://nfeloapp.com/nfl-power-ratings"
+     }
+    ],
+    "experts": [
+     {
+      "name": "John Breech",
+      "outlet": "CBS",
+      "side": "KC",
+      "score": [
+       27,
+       20
+      ],
+      "url": "https://www.cbssports.com/nfl/news/nfl-week-17-picks-and-score-predictions-lions-stun-bears-nfc-north/"
+     },
+     {
+      "name": "Pete Prisco",
+      "outlet": "CBS",
+      "side": "KC",
+      "score": [
+       23,
+       21
+      ],
+      "url": "https://www.cbssports.com/nfl/news/pete-priscos-week-17-nfl-picks-odds-predictions/"
+     },
+     {
+      "name": "Cody Williams",
+      "outlet": "FanSided",
+      "side": "KC",
+      "ats": "KC −7,5",
+      "url": "https://fansided.com/nfl/nfl-week-17-picks-and-predictions-straight-up-and-ats-lions-bears-giants-cowboys-and-more"
+     }
+    ],
+    "sources": [
+     {
+      "name": "NFL.com, Chancen (29.12.)",
+      "url": "https://www.nfl.com/news/nfl-postseason-probabilities-how-week-17-can-impact-afc-nfc-playoff-pictures"
+     },
+     {
+      "name": "NFL, Szenarien",
+      "url": "https://media.nfl.com/football-information/2026/playoff-scenarios/week-17-playoff-scenarios"
+     },
+     {
+      "name": "Bleacher Report, Ausscheiden (29.12.)",
+      "url": "https://bleacherreport.com/articles/25550120-nfl-playoff-picture-2026-27-bracket-clinching-and-elimination-scenarios-week-17"
+     }
+    ]
+   }
+  },
+  "2026_17_BUF_MIA": {
+   "away": {
+    "rest": 9,
+    "diff": 7.9,
+    "close": "8-2",
+    "off": 2,
+    "offRush": 1,
+    "defRush": 28,
+    "offPass": 2,
+    "def": 23,
+    "defPass": 17,
+    "conf": "AFC",
+    "seed": 1,
+    "clinch": "Division gewonnen"
+   },
+   "home": {
+    "rest": 7,
+    "diff": -10.9,
+    "close": "1-6",
+    "off": 30,
+    "offRush": 26,
+    "defRush": 21,
+    "offPass": 27,
+    "def": 28,
+    "defPass": 29,
+    "conf": "AFC",
+    "seed": 16,
+    "clinch": "ausgeschieden"
+   },
+   "rating": 11.4,
+   "text": {
+    "level": "mittel",
+    "title": "Bills können Platz 1 klarmachen",
+    "away": [
+     "Division schon gewonnen",
+     "Platz 1 sicher bei Sieg oder Unentschieden, oder wenn die Jaguars am Samstag nicht gewinnen"
+    ],
+    "home": [
+     "Schon ausgeschieden"
+    ],
+    "rest": "Bills-Coach Joe Brady will laut Bericht die Stammspieler einsetzen, auch wenn Platz 1 schon sicher ist.",
+    "coaches": [
+     {
+      "team": "MIA",
+      "text": "Jeff Hafley: Kandidat, PFN rechnet aber mit einem weiteren Jahr",
+      "kind": "Meinung",
+      "source": "PFN",
+      "date": "2026-12-28",
+      "url": "https://www.profootballnetwork.com/nfl-coaches-hot-seat-week-17-2026/"
+     }
+    ],
+    "models": [
+     {
+      "name": "ESPN FPI (aus Siegchance)",
+      "home_line": 15.7,
+      "url": "https://www.espn.com/nfl/fpi"
+     },
+     {
+      "name": "Covers KI",
+      "home_line": 15,
+      "url": "https://www.covers.com/nfl/ai-predictions-week-17-2026"
+     },
+     {
+      "name": "nfelo",
+      "home_line": 15.2,
+      "url": "https://nfeloapp.com/nfl-power-ratings"
+     }
+    ],
+    "experts": [
+     {
+      "name": "John Breech",
+      "outlet": "CBS",
+      "side": "BUF",
+      "score": [
+       24,
+       17
+      ],
+      "url": "https://www.cbssports.com/nfl/news/nfl-week-17-picks-and-score-predictions-lions-stun-bears-nfc-north/"
+     },
+     {
+      "name": "Pete Prisco",
+      "outlet": "CBS",
+      "side": "BUF",
+      "score": [
+       38,
+       23
+      ],
+      "url": "https://www.cbssports.com/nfl/news/pete-priscos-week-17-nfl-picks-odds-predictions/"
+     },
+     {
+      "name": "Cody Williams",
+      "outlet": "FanSided",
+      "side": "BUF",
+      "ats": "BUF −16,5",
+      "url": "https://fansided.com/nfl/nfl-week-17-picks-and-predictions-straight-up-and-ats-lions-bears-giants-cowboys-and-more"
+     }
+    ],
+    "sources": [
+     {
+      "name": "NFL.com, Chancen (29.12.)",
+      "url": "https://www.nfl.com/news/nfl-postseason-probabilities-how-week-17-can-impact-afc-nfc-playoff-pictures"
+     },
+     {
+      "name": "NFL, Szenarien",
+      "url": "https://media.nfl.com/football-information/2026/playoff-scenarios/week-17-playoff-scenarios"
+     },
+     {
+      "name": "Bleacher Report, Ausscheiden (29.12.)",
+      "url": "https://bleacherreport.com/articles/25550120-nfl-playoff-picture-2026-27-bracket-clinching-and-elimination-scenarios-week-17"
+     },
+     {
+      "name": "Schonung (30.12.)",
+      "url": "https://www.koogaprops.com/nfl-teams-resting-starters"
+     }
+    ]
+   }
+  },
+  "2026_17_DEN_NE": {
+   "away": {
+    "rest": 9,
+    "diff": 2.3,
+    "close": "8-1",
+    "off": 14,
+    "offRush": 15,
+    "defRush": 14,
+    "offPass": 18,
+    "def": 12,
+    "defPass": 12,
+    "conf": "AFC",
+    "seed": 2,
+    "clinch": "Playoffs sicher"
+   },
+   "home": {
+    "rest": 7,
+    "diff": -1.7,
+    "close": "5-3",
+    "off": 17,
+    "offRush": 25,
+    "defRush": 9,
+    "offPass": 14,
+    "def": 16,
+    "defPass": 23,
+    "conf": "AFC",
+    "seed": 7,
+    "clinch": null
+   },
+   "rating": -0.7,
+   "text": {
+    "level": "hoch",
+    "title": "Beide spielen um ihre Playoff-Position",
+    "away": [
+     "Playoffs sicher, Divisionssieg zu 86 %",
+     "Division schon vor dem Spiel sicher, falls die Chiefs am Samstag verlieren",
+     "Chance auf Platz 2: 75 % bei Sieg, 18 % bei Niederlage"
+    ],
+    "home": [
+     "Playoff-Chance 96 % bei Sieg, 69 % bei Niederlage",
+     "Mit Sieg und Browns-Niederlage sicher dabei"
+    ],
+    "rest": "Unwahrscheinlich, für beide ist noch viel offen.",
+    "coaches": [],
+    "models": [
+     {
+      "name": "ESPN FPI (aus Siegchance)",
+      "home_line": 4.8,
+      "url": "https://www.espn.com/nfl/fpi"
+     },
+     {
+      "name": "Covers KI",
+      "home_line": 7,
+      "url": "https://www.covers.com/nfl/ai-predictions-week-17-2026"
+     },
+     {
+      "name": "nfelo",
+      "home_line": 1.0,
+      "url": "https://nfeloapp.com/nfl-power-ratings"
+     }
+    ],
+    "experts": [
+     {
+      "name": "John Breech",
+      "outlet": "CBS",
+      "side": "DEN",
+      "score": [
+       23,
+       16
+      ],
+      "url": "https://www.cbssports.com/nfl/news/nfl-week-17-picks-and-score-predictions-lions-stun-bears-nfc-north/"
+     },
+     {
+      "name": "Pete Prisco",
+      "outlet": "CBS",
+      "side": "NE",
+      "score": [
+       19,
+       23
+      ],
+      "url": "https://www.cbssports.com/nfl/news/pete-priscos-week-17-nfl-picks-odds-predictions/"
+     },
+     {
+      "name": "Cody Williams",
+      "outlet": "FanSided",
+      "side": "NE",
+      "ats": "NE +3",
+      "url": "https://fansided.com/nfl/nfl-week-17-picks-and-predictions-straight-up-and-ats-lions-bears-giants-cowboys-and-more"
+     }
+    ],
+    "sources": [
+     {
+      "name": "NFL.com, Chancen (29.12.)",
+      "url": "https://www.nfl.com/news/nfl-postseason-probabilities-how-week-17-can-impact-afc-nfc-playoff-pictures"
+     },
+     {
+      "name": "NFL, Szenarien",
+      "url": "https://media.nfl.com/football-information/2026/playoff-scenarios/week-17-playoff-scenarios"
+     },
+     {
+      "name": "Bleacher Report, Ausscheiden (29.12.)",
+      "url": "https://bleacherreport.com/articles/25550120-nfl-playoff-picture-2026-27-bracket-clinching-and-elimination-scenarios-week-17"
+     }
+    ]
+   }
+  },
+  "2026_17_MIN_NYJ": {
+   "away": {
+    "rest": 8,
+    "diff": 2.9,
+    "close": "5-3",
+    "off": 25,
+    "offRush": 22,
+    "defRush": 11,
+    "offPass": 25,
+    "def": 3,
+    "defPass": 1,
+    "conf": "NFC",
+    "seed": 6,
+    "clinch": null
+   },
+   "home": {
+    "rest": 7,
+    "diff": 0.5,
+    "close": "2-6",
+    "off": 13,
+    "offRush": 21,
+    "defRush": 13,
+    "offPass": 11,
+    "def": 17,
+    "defPass": 22,
+    "conf": "AFC",
+    "seed": 9,
+    "clinch": "ausgeschieden"
+   },
+   "rating": 2.2,
+   "text": {
+    "level": "mittel",
+    "title": "Vikings können die Playoffs klarmachen",
+    "away": [
+     "Mit Sieg oder Unentschieden sicher in den Playoffs",
+     "Playoff-Chance 91 % bei Niederlage"
+    ],
+    "home": [
+     "Schon ausgeschieden"
+    ],
+    "rest": "Eher bei den Jets möglich.",
+    "coaches": [
+     {
+      "team": "NYJ",
+      "text": "Aaron Glenn: bleibt laut Jeremy Fowler wahrscheinlich, Dan Graziano ist sich nicht sicher",
+      "kind": "Bericht",
+      "source": "ESPN",
+      "date": "2026-12-30",
+      "url": "https://www.espn.com/nfl/story/_/id/50909936/week-17-buzz-predictions-coaching-graziano-fowler-2026"
+     }
+    ],
+    "models": [
+     {
+      "name": "ESPN FPI (aus Siegchance)",
+      "home_line": 3.8,
+      "url": "https://www.espn.com/nfl/fpi"
+     },
+     {
+      "name": "Covers KI",
+      "home_line": 1,
+      "url": "https://www.covers.com/nfl/ai-predictions-week-17-2026"
+     },
+     {
+      "name": "nfelo",
+      "home_line": -0.4,
+      "url": "https://nfeloapp.com/nfl-power-ratings"
+     }
+    ],
+    "experts": [
+     {
+      "name": "John Breech",
+      "outlet": "CBS",
+      "side": "NYJ",
+      "score": [
+       16,
+       20
+      ],
+      "url": "https://www.cbssports.com/nfl/news/nfl-week-17-picks-and-score-predictions-lions-stun-bears-nfc-north/"
+     },
+     {
+      "name": "Pete Prisco",
+      "outlet": "CBS",
+      "side": "MIN",
+      "score": [
+       17,
+       16
+      ],
+      "url": "https://www.cbssports.com/nfl/news/pete-priscos-week-17-nfl-picks-odds-predictions/"
+     },
+     {
+      "name": "Cody Williams",
+      "outlet": "FanSided",
+      "side": "MIN",
+      "ats": "NYJ +4,5",
+      "url": "https://fansided.com/nfl/nfl-week-17-picks-and-predictions-straight-up-and-ats-lions-bears-giants-cowboys-and-more"
+     }
+    ],
+    "sources": [
+     {
+      "name": "NFL.com, Chancen (29.12.)",
+      "url": "https://www.nfl.com/news/nfl-postseason-probabilities-how-week-17-can-impact-afc-nfc-playoff-pictures"
+     },
+     {
+      "name": "NFL, Szenarien",
+      "url": "https://media.nfl.com/football-information/2026/playoff-scenarios/week-17-playoff-scenarios"
+     },
+     {
+      "name": "Bleacher Report, Ausscheiden (29.12.)",
+      "url": "https://bleacherreport.com/articles/25550120-nfl-playoff-picture-2026-27-bracket-clinching-and-elimination-scenarios-week-17"
+     }
+    ]
+   }
+  },
+  "2026_17_LA_TB": {
+   "away": {
+    "rest": 9,
+    "diff": 3.5,
+    "close": "3-5",
+    "off": 8,
+    "offRush": 2,
+    "defRush": 7,
+    "offPass": 15,
+    "def": 8,
+    "defPass": 9,
+    "conf": "NFC",
+    "seed": 8,
+    "clinch": null
+   },
+   "home": {
+    "rest": 7,
+    "diff": 0.7,
+    "close": "3-6",
+    "off": 24,
+    "offRush": 9,
+    "defRush": 17,
+    "offPass": 24,
+    "def": 6,
+    "defPass": 4,
+    "conf": "NFC",
+    "seed": 11,
+    "clinch": "ausgeschieden"
+   },
+   "rating": 2.6,
+   "text": {
+    "level": "hoch",
+    "title": "Rams müssen gewinnen",
+    "away": [
+     "Raus bei Niederlage oder Unentschieden",
+     "Auch raus, wenn die Vikings nicht verlieren"
+    ],
+    "home": [
+     "Schon ausgeschieden"
+    ],
+    "rest": "Für die Rams ausgeschlossen, eher bei den Buccaneers möglich.",
+    "coaches": [
+     {
+      "team": "TB",
+      "text": "Todd Bowles: PFN hält eine Trennung für wahrscheinlich",
+      "kind": "Meinung",
+      "source": "PFN",
+      "date": "2026-12-28",
+      "url": "https://www.profootballnetwork.com/nfl-coaches-hot-seat-week-17-2026/"
+     }
+    ],
+    "models": [
+     {
+      "name": "ESPN FPI (aus Siegchance)",
+      "home_line": 2.3,
+      "url": "https://www.espn.com/nfl/fpi"
+     },
+     {
+      "name": "Covers KI",
+      "home_line": 3,
+      "url": "https://www.covers.com/nfl/ai-predictions-week-17-2026"
+     },
+     {
+      "name": "nfelo",
+      "home_line": 2.9,
+      "url": "https://nfeloapp.com/nfl-power-ratings"
+     }
+    ],
+    "experts": [
+     {
+      "name": "John Breech",
+      "outlet": "CBS",
+      "side": "LA",
+      "score": [
+       23,
+       16
+      ],
+      "url": "https://www.cbssports.com/nfl/news/nfl-week-17-picks-and-score-predictions-lions-stun-bears-nfc-north/"
+     },
+     {
+      "name": "Pete Prisco",
+      "outlet": "CBS",
+      "side": "TB",
+      "score": [
+       20,
+       23
+      ],
+      "url": "https://www.cbssports.com/nfl/news/pete-priscos-week-17-nfl-picks-odds-predictions/"
+     },
+     {
+      "name": "Cody Williams",
+      "outlet": "FanSided",
+      "side": "LA",
+      "ats": "LA −3,5",
+      "url": "https://fansided.com/nfl/nfl-week-17-picks-and-predictions-straight-up-and-ats-lions-bears-giants-cowboys-and-more"
+     }
+    ],
+    "sources": [
+     {
+      "name": "NFL.com, Chancen (29.12.)",
+      "url": "https://www.nfl.com/news/nfl-postseason-probabilities-how-week-17-can-impact-afc-nfc-playoff-pictures"
+     },
+     {
+      "name": "NFL, Szenarien",
+      "url": "https://media.nfl.com/football-information/2026/playoff-scenarios/week-17-playoff-scenarios"
+     },
+     {
+      "name": "Bleacher Report, Ausscheiden (29.12.)",
+      "url": "https://bleacherreport.com/articles/25550120-nfl-playoff-picture-2026-27-bracket-clinching-and-elimination-scenarios-week-17"
+     }
+    ]
+   }
+  },
+  "2026_17_PIT_TEN": {
+   "away": {
+    "rest": 7,
+    "diff": 0.7,
+    "close": "5-2",
+    "off": 26,
+    "offRush": 17,
+    "defRush": 2,
+    "offPass": 29,
+    "def": 5,
+    "defPass": 6,
+    "conf": "AFC",
+    "seed": 6,
+    "clinch": null
+   },
+   "home": {
+    "rest": 7,
+    "diff": -7.3,
+    "close": "3-7",
+    "off": 21,
+    "offRush": 19,
+    "defRush": 23,
+    "offPass": 22,
+    "def": 30,
+    "defPass": 30,
+    "conf": "AFC",
+    "seed": 15,
+    "clinch": "ausgeschieden"
+   },
+   "rating": 4.0,
+   "text": {
+    "level": "hoch",
+    "title": "Steelers kämpfen um die Playoffs",
+    "away": [
+     "Playoff-Chance 97 % bei Sieg, 63 % bei Niederlage",
+     "Sicher bei Sieg und Niederlage der Browns oder Patriots"
+    ],
+    "home": [
+     "Schon ausgeschieden"
+    ],
+    "rest": "Eher bei den Titans möglich.",
+    "coaches": [
+     {
+      "team": "PIT",
+      "text": "Mike McCarthy: Trennung nach einem Jahr laut Jeremy Fowler unwahrscheinlich, die Liga schaut aber genau hin",
+      "kind": "Bericht",
+      "source": "ESPN",
+      "date": "2026-12-30",
+      "url": "https://www.espn.com/nfl/story/_/id/50909936/week-17-buzz-predictions-coaching-graziano-fowler-2026"
+     },
+     {
+      "team": "TEN",
+      "text": "Robert Saleh: PFN rechnet mit einem zweiten Jahr",
+      "kind": "Meinung",
+      "source": "PFN",
+      "date": "2026-12-28",
+      "url": "https://www.profootballnetwork.com/nfl-coaches-hot-seat-week-17-2026/"
+     }
+    ],
+    "models": [
+     {
+      "name": "ESPN FPI (aus Siegchance)",
+      "home_line": -0.6,
+      "url": "https://www.espn.com/nfl/fpi"
+     },
+     {
+      "name": "Covers KI",
+      "home_line": -1,
+      "url": "https://www.covers.com/nfl/ai-predictions-week-17-2026"
+     },
+     {
+      "name": "nfelo",
+      "home_line": 4.5,
+      "url": "https://nfeloapp.com/nfl-power-ratings"
+     }
+    ],
+    "experts": [
+     {
+      "name": "John Breech",
+      "outlet": "CBS",
+      "side": "PIT",
+      "score": [
+       19,
+       16
+      ],
+      "url": "https://www.cbssports.com/nfl/news/nfl-week-17-picks-and-score-predictions-lions-stun-bears-nfc-north/"
+     },
+     {
+      "name": "Pete Prisco",
+      "outlet": "CBS",
+      "side": "TEN",
+      "score": [
+       18,
+       21
+      ],
+      "url": "https://www.cbssports.com/nfl/news/pete-priscos-week-17-nfl-picks-odds-predictions/"
+     },
+     {
+      "name": "Cody Williams",
+      "outlet": "FanSided",
+      "side": "TEN",
+      "ats": "TEN +2,5",
+      "url": "https://fansided.com/nfl/nfl-week-17-picks-and-predictions-straight-up-and-ats-lions-bears-giants-cowboys-and-more"
+     }
+    ],
+    "sources": [
+     {
+      "name": "NFL.com, Chancen (29.12.)",
+      "url": "https://www.nfl.com/news/nfl-postseason-probabilities-how-week-17-can-impact-afc-nfc-playoff-pictures"
+     },
+     {
+      "name": "NFL, Szenarien",
+      "url": "https://media.nfl.com/football-information/2026/playoff-scenarios/week-17-playoff-scenarios"
+     },
+     {
+      "name": "Bleacher Report, Ausscheiden (29.12.)",
+      "url": "https://bleacherreport.com/articles/25550120-nfl-playoff-picture-2026-27-bracket-clinching-and-elimination-scenarios-week-17"
+     }
+    ]
+   }
+  },
+  "2026_17_LV_ARI": {
+   "away": {
+    "rest": 7,
+    "diff": -4.5,
+    "close": "4-4",
+    "off": 19,
+    "offRush": 30,
+    "defRush": 22,
+    "offPass": 16,
+    "def": 29,
+    "defPass": 28,
+    "conf": "AFC",
+    "seed": 10,
+    "clinch": "ausgeschieden"
+   },
+   "home": {
+    "rest": 7,
+    "diff": -12.5,
+    "close": "3-1",
+    "off": 27,
+    "offRush": 18,
+    "defRush": 12,
+    "offPass": 30,
+    "def": 31,
+    "defPass": 32,
+    "conf": "NFC",
+    "seed": 15,
+    "clinch": "ausgeschieden"
+   },
+   "rating": 2.7,
+   "text": {
+    "level": "niedrig",
+    "title": "Beide ausgeschieden",
+    "away": [
+     "Schon ausgeschieden"
+    ],
+    "home": [
+     "Schon ausgeschieden"
+    ],
+    "rest": "Möglich, beide haben sportlich nichts mehr zu gewinnen.",
+    "coaches": [],
+    "models": [
+     {
+      "name": "ESPN FPI (aus Siegchance)",
+      "home_line": 5.7,
+      "url": "https://www.espn.com/nfl/fpi"
+     },
+     {
+      "name": "Covers KI",
+      "home_line": 3,
+      "url": "https://www.covers.com/nfl/ai-predictions-week-17-2026"
+     },
+     {
+      "name": "nfelo",
+      "home_line": 4.0,
+      "url": "https://nfeloapp.com/nfl-power-ratings"
+     }
+    ],
+    "experts": [
+     {
+      "name": "John Breech",
+      "outlet": "CBS",
+      "side": "LV",
+      "score": [
+       24,
+       16
+      ],
+      "url": "https://www.cbssports.com/nfl/news/nfl-week-17-picks-and-score-predictions-lions-stun-bears-nfc-north/"
+     },
+     {
+      "name": "Pete Prisco",
+      "outlet": "CBS",
+      "side": "LV",
+      "score": [
+       31,
+       30
+      ],
+      "url": "https://www.cbssports.com/nfl/news/pete-priscos-week-17-nfl-picks-odds-predictions/"
+     },
+     {
+      "name": "Cody Williams",
+      "outlet": "FanSided",
+      "side": "LV",
+      "ats": "LV −5,5",
+      "url": "https://fansided.com/nfl/nfl-week-17-picks-and-predictions-straight-up-and-ats-lions-bears-giants-cowboys-and-more"
+     }
+    ],
+    "sources": [
+     {
+      "name": "NFL.com, Chancen (29.12.)",
+      "url": "https://www.nfl.com/news/nfl-postseason-probabilities-how-week-17-can-impact-afc-nfc-playoff-pictures"
+     },
+     {
+      "name": "NFL, Szenarien",
+      "url": "https://media.nfl.com/football-information/2026/playoff-scenarios/week-17-playoff-scenarios"
+     },
+     {
+      "name": "Bleacher Report, Ausscheiden (29.12.)",
+      "url": "https://bleacherreport.com/articles/25550120-nfl-playoff-picture-2026-27-bracket-clinching-and-elimination-scenarios-week-17"
+     }
+    ]
+   }
+  },
+  "2026_17_DET_CHI": {
+   "away": {
+    "rest": 6,
+    "diff": 5.9,
+    "close": "8-2",
+    "off": 5,
+    "offRush": 7,
+    "defRush": 20,
+    "offPass": 4,
+    "def": 24,
+    "defPass": 20,
+    "conf": "NFC",
+    "seed": 5,
+    "clinch": "Playoffs sicher"
+   },
+   "home": {
+    "rest": 9,
+    "diff": 5.9,
+    "close": "7-2",
+    "off": 9,
+    "offRush": 11,
+    "defRush": 25,
+    "offPass": 12,
+    "def": 11,
+    "defPass": 8,
+    "conf": "NFC",
+    "seed": 2,
+    "clinch": "Playoffs sicher"
+   },
+   "rating": -2.1,
+   "text": {
+    "level": "hoch",
+    "title": "Der Sieger gewinnt die NFC North",
+    "away": [
+     "Playoffs sicher",
+     "Mit Sieg Division gewonnen",
+     "Platz 1 noch möglich: 5 %"
+    ],
+    "home": [
+     "Playoffs sicher",
+     "Mit Sieg Division gewonnen",
+     "Platz 1 noch möglich: 11 %"
+    ],
+    "rest": "Unwahrscheinlich, es ist das direkte Duell um die Division.",
+    "coaches": [],
+    "models": [
+     {
+      "name": "ESPN FPI (aus Siegchance)",
+      "home_line": -1.9,
+      "url": "https://www.espn.com/nfl/fpi"
+     },
+     {
+      "name": "Covers KI",
+      "home_line": -3,
+      "url": "https://www.covers.com/nfl/ai-predictions-week-17-2026"
+     },
+     {
+      "name": "nfelo",
+      "home_line": -2.5,
+      "url": "https://nfeloapp.com/nfl-power-ratings"
+     }
+    ],
+    "experts": [
+     {
+      "name": "John Breech",
+      "outlet": "CBS",
+      "side": "DET",
+      "score": [
+       27,
+       24
+      ],
+      "url": "https://www.cbssports.com/nfl/news/nfl-week-17-picks-and-score-predictions-lions-stun-bears-nfc-north/"
+     },
+     {
+      "name": "Pete Prisco",
+      "outlet": "CBS",
+      "side": "CHI",
+      "score": [
+       21,
+       23
+      ],
+      "url": "https://www.cbssports.com/nfl/news/pete-priscos-week-17-nfl-picks-odds-predictions/"
+     },
+     {
+      "name": "Cody Williams",
+      "outlet": "FanSided",
+      "side": "CHI",
+      "ats": "CHI −4,5",
+      "url": "https://fansided.com/nfl/nfl-week-17-picks-and-predictions-straight-up-and-ats-lions-bears-giants-cowboys-and-more"
+     }
+    ],
+    "sources": [
+     {
+      "name": "NFL.com, Chancen (29.12.)",
+      "url": "https://www.nfl.com/news/nfl-postseason-probabilities-how-week-17-can-impact-afc-nfc-playoff-pictures"
+     },
+     {
+      "name": "NFL, Szenarien",
+      "url": "https://media.nfl.com/football-information/2026/playoff-scenarios/week-17-playoff-scenarios"
+     },
+     {
+      "name": "Bleacher Report, Ausscheiden (29.12.)",
+      "url": "https://bleacherreport.com/articles/25550120-nfl-playoff-picture-2026-27-bracket-clinching-and-elimination-scenarios-week-17"
+     },
+     {
+      "name": "Schonung (30.12.)",
+      "url": "https://www.koogaprops.com/nfl-teams-resting-starters"
+     }
+    ]
+   }
+  },
+  "2026_17_PHI_SF": {
+   "away": {
+    "rest": 10,
+    "diff": -7.3,
+    "close": "4-6",
+    "off": 31,
+    "offRush": 28,
+    "defRush": 30,
+    "offPass": 26,
+    "def": 27,
+    "defPass": 27,
+    "conf": "NFC",
+    "seed": 16,
+    "clinch": "ausgeschieden"
+   },
+   "home": {
+    "rest": 7,
+    "diff": 9.1,
+    "close": "5-0",
+    "off": 1,
+    "offRush": 6,
+    "defRush": 5,
+    "offPass": 1,
+    "def": 7,
+    "defPass": 10,
+    "conf": "NFC",
+    "seed": 1,
+    "clinch": "Division gewonnen"
+   },
+   "rating": -11.1,
+   "text": {
+    "level": "mittel",
+    "title": "49ers wollen Platz 1 der NFC festigen",
+    "away": [
+     "Schon ausgeschieden"
+    ],
+    "home": [
+     "Division schon gewonnen",
+     "Chance auf Platz 1: derzeit 84 %, 40 % bei Niederlage"
+    ],
+    "rest": "49ers-Coach Kyle Shanahan denkt laut Bericht erst ans Schonen, wenn alles sicher ist.",
+    "coaches": [
+     {
+      "team": "PHI",
+      "text": "Nick Sirianni: ESPN beobachtet die Stelle als mögliche Vakanz",
+      "kind": "Bericht",
+      "source": "ESPN",
+      "date": "2026-12-30",
+      "url": "https://www.espn.com/nfl/story/_/id/50909936/week-17-buzz-predictions-coaching-graziano-fowler-2026"
+     }
+    ],
+    "models": [
+     {
+      "name": "ESPN FPI (aus Siegchance)",
+      "home_line": -17,
+      "url": "https://www.espn.com/nfl/fpi"
+     },
+     {
+      "name": "Covers KI",
+      "home_line": -14,
+      "url": "https://www.covers.com/nfl/ai-predictions-week-17-2026"
+     },
+     {
+      "name": "nfelo",
+      "home_line": -10.3,
+      "url": "https://nfeloapp.com/nfl-power-ratings"
+     }
+    ],
+    "experts": [
+     {
+      "name": "John Breech",
+      "outlet": "CBS",
+      "side": "SF",
+      "score": [
+       17,
+       34
+      ],
+      "url": "https://www.cbssports.com/nfl/news/nfl-week-17-picks-and-score-predictions-lions-stun-bears-nfc-north/"
+     },
+     {
+      "name": "Pete Prisco",
+      "outlet": "CBS",
+      "side": "SF",
+      "score": [
+       14,
+       35
+      ],
+      "url": "https://www.cbssports.com/nfl/news/pete-priscos-week-17-nfl-picks-odds-predictions/"
+     },
+     {
+      "name": "Cody Williams",
+      "outlet": "FanSided",
+      "side": "SF",
+      "ats": "SF −17,5",
+      "url": "https://fansided.com/nfl/nfl-week-17-picks-and-predictions-straight-up-and-ats-lions-bears-giants-cowboys-and-more"
+     }
+    ],
+    "sources": [
+     {
+      "name": "NFL.com, Chancen (29.12.)",
+      "url": "https://www.nfl.com/news/nfl-postseason-probabilities-how-week-17-can-impact-afc-nfc-playoff-pictures"
+     },
+     {
+      "name": "NFL, Szenarien",
+      "url": "https://media.nfl.com/football-information/2026/playoff-scenarios/week-17-playoff-scenarios"
+     },
+     {
+      "name": "Bleacher Report, Ausscheiden (29.12.)",
+      "url": "https://bleacherreport.com/articles/25550120-nfl-playoff-picture-2026-27-bracket-clinching-and-elimination-scenarios-week-17"
+     },
+     {
+      "name": "Schonung (30.12.)",
+      "url": "https://www.koogaprops.com/nfl-teams-resting-starters"
+     }
+    ]
+   }
+  },
+  "2026_17_HOU_GB": {
+   "away": {
+    "rest": 11,
+    "diff": 2.1,
+    "close": "3-8",
+    "off": 15,
+    "offRush": 32,
+    "defRush": 19,
+    "offPass": 10,
+    "def": 9,
+    "defPass": 7,
+    "conf": "AFC",
+    "seed": 11,
+    "clinch": "ausgeschieden"
+   },
+   "home": {
+    "rest": 10,
+    "diff": 1.4,
+    "close": "3-3",
+    "off": 10,
+    "offRush": 29,
+    "defRush": 18,
+    "offPass": 6,
+    "def": 13,
+    "defPass": 13,
+    "conf": "NFC",
+    "seed": 9,
+    "clinch": null
+   },
+   "rating": -1.3,
+   "text": {
+    "level": "hoch",
+    "title": "Packers müssen gewinnen, falls sie noch im Rennen sind",
+    "away": [
+     "Schon ausgeschieden"
+    ],
+    "home": [
+     "Raus bei Niederlage oder Unentschieden",
+     "Schon vor dem Spiel raus, wenn die Seahawks am Sonntag nicht verlieren"
+    ],
+    "rest": "Bei den Packers denkbar, falls sie am Sonntag ausscheiden.",
+    "coaches": [
+     {
+      "team": "GB",
+      "text": "Matt LaFleur: laut Dan Graziano mehr Gerüchte über eine Trennung als erwartet",
+      "kind": "Bericht",
+      "source": "ESPN",
+      "date": "2026-12-30",
+      "url": "https://www.espn.com/nfl/story/_/id/50909936/week-17-buzz-predictions-coaching-graziano-fowler-2026"
+     }
+    ],
+    "models": [
+     {
+      "name": "ESPN FPI (aus Siegchance)",
+      "home_line": -2.6,
+      "url": "https://www.espn.com/nfl/fpi"
+     },
+     {
+      "name": "Covers KI",
+      "home_line": -3,
+      "url": "https://www.covers.com/nfl/ai-predictions-week-17-2026"
+     },
+     {
+      "name": "nfelo",
+      "home_line": -2.6,
+      "url": "https://nfeloapp.com/nfl-power-ratings"
+     }
+    ],
+    "experts": [
+     {
+      "name": "John Breech",
+      "outlet": "CBS",
+      "side": "GB",
+      "score": [
+       23,
+       30
+      ],
+      "url": "https://www.cbssports.com/nfl/news/nfl-week-17-picks-and-score-predictions-lions-stun-bears-nfc-north/"
+     },
+     {
+      "name": "Pete Prisco",
+      "outlet": "CBS",
+      "side": "GB",
+      "score": [
+       17,
+       28
+      ],
+      "url": "https://www.cbssports.com/nfl/news/pete-priscos-week-17-nfl-picks-odds-predictions/"
+     },
+     {
+      "name": "Cody Williams",
+      "outlet": "FanSided",
+      "side": "GB",
+      "ats": "GB −3,5",
+      "url": "https://fansided.com/nfl/nfl-week-17-picks-and-predictions-straight-up-and-ats-lions-bears-giants-cowboys-and-more"
+     }
+    ],
+    "sources": [
+     {
+      "name": "NFL.com, Chancen (29.12.)",
+      "url": "https://www.nfl.com/news/nfl-postseason-probabilities-how-week-17-can-impact-afc-nfc-playoff-pictures"
+     },
+     {
+      "name": "NFL, Szenarien",
+      "url": "https://media.nfl.com/football-information/2026/playoff-scenarios/week-17-playoff-scenarios"
+     },
+     {
+      "name": "Bleacher Report, Ausscheiden (29.12.)",
+      "url": "https://bleacherreport.com/articles/25550120-nfl-playoff-picture-2026-27-bracket-clinching-and-elimination-scenarios-week-17"
+     }
+    ]
+   }
+  }
+ }
+}
