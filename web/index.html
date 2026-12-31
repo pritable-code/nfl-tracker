@@ -406,7 +406,7 @@ function claudeText(bets,kind,key){
   const rows=[...bets].sort(byGame).map(b=>{const g=b.games;
     const team=b.market==='tt_home'?g.home_team:b.market==='tt_away'?g.away_team:b.side==='home'?g.home_team:b.side==='away'?g.away_team:'';
     return [g.kickoff.slice(0,10),`${g.season}-W${g.week}`,`${g.away_team}@${g.home_team}`,MARKETS[b.market],team,b.side,b.line,b.price,b.stake,b.result||'offen',b.profit,
-      betRole(b),b.fair_line??'',b.close_line??'',b.close_price??'',b.clv_points??'',b.clv==null?'':(Number(b.clv)*100).toFixed(1),g.home_score!=null?`${g.away_score}:${g.home_score}`:'',kind!=='all'&&periodKey(kind,b)===key?'ja':'',...(paper?[TAGS[b.tag]||'',closeEv(b)==null?'':(closeEv(b)*100).toFixed(1)]:[]),b.reason].map(cell).join(';')});
+      betRole(b),b.fair_line??'',b.close_line??'',b.close_price??'',b.clv_points??'',b.clv==null?'':(Number(b.clv)*100).toFixed(1),g.home_score!=null?`${g.away_score}:${g.home_score}`:'',kind!=='all'&&periodKey(kind,b)===key?'ja':'',...(paper?[TAGS[b.tag]||'',closeEv(b)==null?'':(closeEv(b)*100).toFixed(1),b.seen?'nein':'ja']:[]),b.reason].map(cell).join(';')});
   return `Analysiere meine NFL-${paper?'Paper Bets (kein echtes Geld, Pinnacle-Quoten, Ziel: die faire Schlusslinie von Pinnacle schlagen':'Wetten (ps3838'}, Dezimalquoten, Mindesteinsatz 22 €, Start-Bankroll ${num((paper?settings?.paper_bankroll:settings?.bankroll)??2000,0)} €).${paper?' grund = warum meine Linie von der Startlinie abweicht; vorteil_prozent = mein Vorteil gegen die faire Schlusslinie, auch bei anderer Linie.':''} Units = Gewinn geteilt durch Einsatz. Spread-Linie aus Sicht der gewetteten Seite (negativ = Favorit). faire_linie = meine eigene faire Linie für dieselbe Seite; Vorteil = Linie minus faire Linie in Punkten. schlusslinie/schlussquote = Pinnacle bei Kickoff für meine Seite; clv_punkte = wie viele Punkte meine Linie besser (+) oder schlechter (−) war; clv_prozent = meine Quote gegen die faire Schlussquote ohne Marge (nur bei gleicher Linie).
 Bitte: Was funktioniert, was nicht, und was soll ich konkret ändern? Nenne bei jeder Aussage die Stichprobe und trenne Signal von Zufall. Vergleiche Trefferquote mit der nötigen Trefferquote.
 
@@ -419,7 +419,7 @@ ${scope.length?block(scope):'Keine Wetten.'}
 ${block(bets)}
 
 ## Alle Wetten
-datum;woche;spiel;markt;team;seite;linie;quote;einsatz;ergebnis;gewinn;rolle;faire_linie;schlusslinie;schlussquote;clv_punkte;clv_prozent;endstand;im_fokus;${paper?'grund;vorteil_prozent;':''}notiz
+datum;woche;spiel;markt;team;seite;linie;quote;einsatz;ergebnis;gewinn;rolle;faire_linie;schlusslinie;schlussquote;clv_punkte;clv_prozent;endstand;im_fokus;${paper?'grund;vorteil_prozent;linie_vor_quoten;':''}notiz
 ${rows.join('\n')}`;
 }
 function groupRows(bets){
@@ -510,6 +510,8 @@ function closeEv(b){
   const p=(1/b.close_price)/(1/b.close_price+1/b.close_other);
   return Number(b.price)*Math.min(1,Math.max(0,p+e))-1;
 }
+// seen = Linie erst festgelegt oder geaendert, als die Quoten schon sichtbar waren: zaehlt nicht fuer das Urteil
+const blindOnly=l=>l.filter(b=>!b.seen);
 function paperSummary(bets){
   const v=bets.map(closeEv).filter(x=>x!=null),n=v.length;
   return {n,beat:v.filter(x=>x>0).length,avg:n?v.reduce((a,x)=>a+x,0)/n:null};
@@ -838,7 +840,7 @@ function statusPill(b){
   return new Date(b.games.kickoff)<=new Date()?'<span class="pill warn">◷ Läuft</span>':'<span class="pill open">● Offen</span>';
 }
 function paperLine(b){
-  const v=closeEv(b),f=b.fair_line==null?'':`Deine Linie: ${esc(pickText(b.games,'spread',b.side,b.fair_line))}`,t=TAGS[b.tag]?`Grund: ${TAGS[b.tag]}`:'';
+  const v=closeEv(b),f=b.fair_line==null?'':`Deine Linie: ${esc(pickText(b.games,'spread',b.side,b.fair_line))}`,t=(TAGS[b.tag]?`Grund: ${TAGS[b.tag]}`:'')+(b.seen?`${TAGS[b.tag]?' · ':''}nach dem Aufdecken festgelegt`:'');
   return (f||t?`<div class="bet-meta">${[f,t].filter(Boolean).join(' · ')}</div>`:'')
     +(v==null?'':`<div class="bet-meta"><b class="${cls(v)}">${v>0?'Pinnacle geschlagen':'Pinnacle nicht geschlagen'}</b> (${pct(v)})</div>`);
 }
@@ -962,15 +964,17 @@ async function paperPlan(upcoming,bets){
 // Schlägst du Pinnacle? Durchschnittlicher Vorteil gegen die faire Schlusslinie, gesamt und nach Grund.
 const PAPER_GOAL=100;
 function paperCard(bets,label){
-  const p=paperSummary(bets),wait=bets.filter(b=>!b.result).length;
+  const all_=bets,seen=bets.filter(b=>b.seen);bets=blindOnly(bets);
+  const p=paperSummary(bets),wait=all_.filter(b=>!b.result).length;
   const intro=`<div class="card-h"><div><h2>Schlägst du Pinnacle?</h2><p class="mut sm">${esc(label)} · Deine Linie gegen die von Pinnacle kurz vor Kickoff, ohne Marge</p></div></div>`;
-  if(!p.n)return `<section class="card">${intro}<p class="mut" style="margin:0">Noch keine Paper Bet mit Schlusslinie${wait?`, ${wait} offen`:''}. Die Linie holt der Tracker automatisch kurz vor Kickoff.</p></section>`;
+  const extra=paperSummary(seen).n?`<p class="mut sm" style="margin:8px 0 0">Nicht mitgezählt: ${paperSummary(seen).n} ${paperSummary(seen).n===1?'Wette':'Wetten'} mit einer Linie, die du erst nach dem Aufdecken festgelegt oder geändert hast.</p>`:'';
+  if(!p.n)return `<section class="card">${intro}<p class="mut" style="margin:0">Noch keine Paper Bet mit Schlusslinie${wait?`, ${wait} offen`:''}. Die Linie holt der Tracker automatisch kurz vor Kickoff.</p>${extra}</section>`;
   const verdict=p.n<PAPER_GOAL?`Noch zu früh für ein Urteil: ${p.n} von ${PAPER_GOAL} Wetten.`:p.avg>=.01?'Ja, bisher schlägst du Pinnacle.':p.avg>0?'Knapp vorn, das kann noch Zufall sein.':'Nein, bisher schlägst du Pinnacle nicht.';
   const row=(name,l,c='')=>{const x=paperSummary(l);return Object.assign([esc(name),x.n,`${x.beat} von ${x.n}`,`<span class="${cls(x.avg)}">${pct(x.avg)}</span>`],{cls:c})};
   const groups=[...Object.entries(TAGS).map(([k,t])=>[t,bets.filter(b=>b.tag===k)]),['Ohne Grund',bets.filter(b=>!TAGS[b.tag])]].filter(([,l])=>paperSummary(l).n);
   return `<section class="card">${intro}<p><b>${verdict}</b></p><div class="pp-bar" role="img" aria-label="${p.n} von ${PAPER_GOAL} Wetten"><span style="width:${Math.min(100,p.n/PAPER_GOAL*100)}%"></span></div>
     ${table(['Grund','Wetten','Geschlagen','Ø Vorteil'],[row('Alle',bets,'total'),...groups.map(([t,l])=>row(t,l))],'lrrr')}
-    <p class="mut sm" style="margin:12px 0 0">Geschlagen = dein Preis war besser als der faire Preis kurz vor Kickoff. Ziel: im Schnitt mindestens +1 % nach ${PAPER_GOAL} Wetten. Pro Grund sind es weniger Wetten, das zeigt nur eine grobe Richtung.</p></section>`;
+    <p class="mut sm" style="margin:12px 0 0">Geschlagen = dein Preis war besser als der faire Preis kurz vor Kickoff. Ziel: im Schnitt mindestens +1 % nach ${PAPER_GOAL} Wetten. Pro Grund sind es weniger Wetten, das zeigt nur eine grobe Richtung.</p>${extra}</section>`;
 }
 
 // Spielstände von nflverse und ESPN holen und offene Wetten abrechnen (wie der stündliche Abgleich, nur sofort)
@@ -1484,7 +1488,7 @@ async function viewGame(id){
 // Erst Fakten ohne Quoten, dann deine faire Linie, danach Markt, Preis-Check, Modelle und Experten.
 // Quellen: ESPN im Browser (Verletzungen, Wetter, DraftKings-Quoten; kostenlos), briefings/<Saison>_<Woche>.json
 // (Zahlen und Texte, wöchentlich von Claude) und die schon gespeicherten Pinnacle-Quoten. Kein Abruf bei The Odds API.
-const BRIEF={week:{},espn:{},open:{},pick:{}};
+const BRIEF={week:{},espn:{},open:{},pick:{},edit:{}};
 const espnJson=async u=>{const r=await fetch('https://site.api.espn.com/apis/site/v2/sports/football/nfl/'+u);if(!r.ok)throw new Error(`ESPN ${r.status}`);return r.json()};
 // force = Aktualisieren-Knopf: immer neu laden, bei einem Fehler bleiben die alten Daten stehen
 async function loadBriefWeek(g,force){
@@ -1513,7 +1517,9 @@ async function loadFair(id,full){
   return full?data:data?Number(data.home_line):null;
 }
 async function saveFair(id,v,extra){
-  const {error}=await sb.from('fair_lines').insert({game_id:id,home_line:v,...(hasPaper()?extra:{})});
+  const put=x=>sb.from('fair_lines').insert({game_id:id,home_line:v,...(hasPaper()?x:{})});
+  let {error}=await put(extra);
+  if(error?.code==='PGRST204'){const {seen,...old}=extra;({error}=await put(old))} // paper.sql noch in der alten Fassung
   if(!error)return true;
   if(!noTable(error))throw new Error(error.message);
   try{localStorage.setItem(fairKey(id),v)}catch{throw new Error('Linie konnte nicht gespeichert werden')}
@@ -1539,14 +1545,16 @@ async function briefing(id,g,ctx){
   const [week,espn,own,,R]=await Promise.all([loadBriefWeek(g),g.kickoff?loadEspnGame(g).catch(e=>{espnErr=e.message;return null}):null,
     loadFair(g.game_id,true).catch(e=>{fairErr=e.message;return null}),loadMargins(),loadRatings(g.season,g.week).catch(()=>null)]);
   if(id!==rid)return;
-  const fair=own?Number(own.home_line):null,rate=ratingLine(R,g);
+  const fair=own?Number(own.home_line):null,rate=ratingLine(R,g),mine=ctx.myBets.some(b=>b.paper&&b.market==='spread');
+  // Aendern: nur vor Kickoff, ohne Paper Bet und mit der aktuellen paper.sql
+  const canEdit=!!own&&ctx.open&&own.seen!==undefined&&!mine,edit=canEdit&&!!BRIEF.edit[g.game_id];
   // Startwert deiner Linie = Rating, auf halbe Punkte gerundet
-  const pick=BRIEF.pick[g.game_id]||{v:half(rate??0),tag:'',note:''},keep=()=>{BRIEF.pick[g.game_id]=pick};
+  const pick=BRIEF.pick[g.game_id]||(edit?{v:fair,tag:own.tag==='rating'?'':own.tag||'',note:own.note||''}:{v:half(rate??0),tag:'',note:''}),keep=()=>{BRIEF.pick[g.game_id]=pick};
   const A=g.away_team,H=g.home_team,b=week?.games?.[g.game_id]||{},t=b.text||{},a=b.away||{},h=b.home||{};
   const show=!ctx.open||fair!=null||BRIEF.open[g.game_id];
   box.innerHTML=briefFacts(g,ctx,week,espn,espnErr,a,h,t)
-    +(ctx.open||fair!=null?briefPick(g,own,fairErr,show,rate,pick):'')
-    +(show?(ctx.open&&fair!=null?paperBox(g,ctx,fair):'')+briefMarket(g,ctx,espn,fair)+briefViews(g,b,t,fair,rate):'');
+    +(ctx.open||fair!=null?briefPick(g,edit?null:own,fairErr,show,rate,pick,edit,canEdit,mine&&ctx.open):'')
+    +(show?(ctx.open&&fair!=null&&!edit?paperBox(g,ctx,fair):'')+briefMarket(g,ctx,espn,fair)+briefViews(g,b,t,fair,rate):'');
   bindPaper(g,ctx);
   // Tab „Quoten“ bleibt zu, bis deine Linie feststeht
   if(show)ctx.market();
@@ -1559,7 +1567,9 @@ async function briefing(id,g,ctx){
     if(id!==rid)return;
     const y=window.scrollY;await render();window.scrollTo(0,y);
     toast(err?`ESPN nicht erreichbar (${err}), der alte Stand bleibt`:w?.text_updated&&w.text_updated!==before?'✓ Aktualisiert, neue Texte geladen':'✓ Aktualisiert',!!err)});
-  if(!out||fair!=null)return;
+  if($('#brEdit'))$('#brEdit').onclick=()=>{BRIEF.edit[g.game_id]=true;delete BRIEF.pick[g.game_id];again()};
+  if($('#brCancel'))$('#brCancel').onclick=()=>{delete BRIEF.edit[g.game_id];delete BRIEF.pick[g.game_id];again()};
+  if(!out)return;
   // pick.v = Handicap Heimteam; + geht Richtung Auswärtsteam
   const start=half(rate??0),paint=()=>{out.textContent=lineText(g,pick.v);
     if($('#brWhy')){$('#brWhy').hidden=rate!=null&&pick.v===start;$$('#brTags button').forEach(b=>{b.classList.toggle('on',b.dataset.v===pick.tag);b.setAttribute('aria-pressed',b.dataset.v===pick.tag)})}};
@@ -1570,9 +1580,13 @@ async function briefing(id,g,ctx){
   $('#brSave').onclick=e=>{
     const same=rate!=null&&pick.v===start;
     if(hasPaper()&&!same&&!pick.tag)return toast('Wähl noch kurz einen Grund aus',true);
-    run(e.currentTarget,async()=>{
-      const cloud=await saveFair(g.game_id,pick.v,{rating_line:rate==null?null:Math.round(rate*10)/10,tag:same?'rating':pick.tag,note:same?null:pick.note.trim()||null});
-      toast(cloud?'✓ Deine Linie steht':'✓ Faire Linie nur auf diesem Gerät gespeichert. Bitte briefing.sql in Supabase ausführen.');
+    const x={tag:same?'rating':pick.tag,note:same?null:pick.note.trim()||null};
+    confirmLine(lineText(g,pick.v),edit?'Weil du die Quoten schon gesehen hast, zählt eine Wette damit nicht für „Schlägst du Pinnacle?“.':show?'':'Danach siehst du die Quoten.',async()=>{
+      let cloud=true;
+      if(edit)await q(sb.rpc('change_fair_line',{p_game:g.game_id,p_line:pick.v,p_tag:x.tag||null,p_note:x.note}));
+      else cloud=await saveFair(g.game_id,pick.v,{rating_line:rate==null?null:Math.round(rate*10)/10,...x,seen:show});
+      delete BRIEF.edit[g.game_id];delete BRIEF.pick[g.game_id];
+      toast(!cloud?'✓ Faire Linie nur auf diesem Gerät gespeichert. Bitte briefing.sql in Supabase ausführen.':edit?'✓ Linie geändert':'✓ Deine Linie steht');
       if(id===rid)await again()})};
   if($('#brSkip'))$('#brSkip').onclick=()=>{BRIEF.open[g.game_id]=true;again()};
 }
@@ -1610,10 +1624,22 @@ function briefFacts(g,ctx,week,espn,espnErr,a,h,t){
       ${t.title?`<p><b>Trainerjobs:</b> ${t.coaches?.length?'':'keine aktuellen Berichte gefunden.'}</p>${(t.coaches||[]).map(c=>`<p class="sm"><span class="pill ${c.kind==='Bericht'?'warn':''}">${esc(c.kind)}</span> ${esc(c.team)}: ${esc(c.text)} <span class="mut">(${extLink(c.url,c.source)}, ${dayText(c.date)})</span></p>`).join('')}`:''}
       ${t.sources?.length?`<p class="mut sm" style="margin:0">Quellen: ${t.sources.map(s=>extLink(s.url,s.name)).join(' · ')}</p>`:''}</section>`;
 }
-function briefPick(g,own,err,show,rate,pick){
+// Rueckfrage vor dem Festlegen, damit ein Verklicken nichts sperrt
+function confirmLine(line,hint,work){
+  const d=document.createElement('dialog');
+  d.innerHTML=`<form class="card" method="dialog"><h2>${esc(line)} festlegen?</h2><p class="mut" style="margin:8px 0 16px">${esc(hint)}</p>
+    <div class="two"><button type="button" class="btn" id="clNo">Zurück</button><button class="btn pri" id="clOk">Ja, festlegen</button></div></form>`;
+  document.body.append(d);
+  d.querySelector('#clNo').onclick=()=>d.close();
+  d.onclose=()=>d.remove();
+  d.querySelector('form').onsubmit=e=>{e.preventDefault();run(d.querySelector('#clOk'),async()=>{try{await work()}finally{d.close()}})};
+  d.showModal();
+}
+function briefPick(g,own,err,show,rate,pick,edit,canEdit,locked){
   if(own)return `<section class="card br-pick"><div class="card-h" style="margin:0"><h2>Deine Linie</h2><b>${esc(lineText(g,Number(own.home_line)))}</b></div>
-    ${own.tag?`<p class="mut sm" style="margin:6px 0 0">${own.rating_line==null?'':`Startlinie war ${esc(lineText(g,half(Number(own.rating_line))))} · `}Grund: ${esc(TAGS[own.tag]||own.tag)}${own.note?`, ${esc(own.note)}`:''}</p>`:''}</section>`;
-  return `<section class="card br-pick"><h2>${show?'Deine Linie':'Deine Linie, bevor du Quoten siehst'}</h2>
+    ${own.tag?`<p class="mut sm" style="margin:6px 0 0">${own.rating_line==null?'':`Startlinie war ${esc(lineText(g,half(Number(own.rating_line))))} · `}Grund: ${esc(TAGS[own.tag]||own.tag)}${own.note?`, ${esc(own.note)}`:''}</p>`:''}${own.seen?'<p class="mut sm" style="margin:6px 0 0">Nach dem Aufdecken festgelegt oder geändert.</p>':''}
+    ${canEdit?'<button type="button" class="btn sm" id="brEdit" style="margin-top:12px">Ändern</button>':locked?'<p class="mut sm" style="margin:6px 0 0">Zum Ändern erst die Paper Bet unter „Wetten“ löschen.</p>':''}</section>`;
+  return `<section class="card br-pick"><h2>${edit?'Deine Linie ändern':show?'Deine Linie':'Deine Linie, bevor du Quoten siehst'}</h2>
     <p style="margin-top:8px">${rate==null?'Um wie viele Punkte ist ein Team für dich besser, Heimvorteil schon eingerechnet?'
       :`Der Tracker schätzt aus den bisherigen Ergebnissen: <b>${esc(lineText(g,half(rate)))}</b>. Verletzungen kennt er nicht. Was siehst du anders?`}</p>
     ${err?`<p class="bad">Linie konnte nicht geladen werden: ${esc(err)}</p>`:''}
@@ -1621,8 +1647,8 @@ function briefPick(g,own,err,show,rate,pick){
     ${hasPaper()?`<div id="brWhy" hidden><span class="lbl">Warum?</span><div class="seg tags" id="brTags">${Object.entries(TAGS).filter(([k])=>k!=='rating').map(([k,t])=>`<button type="button" data-v="${k}">${t}</button>`).join('')}</div>
       <label class="fld"><span>Kurz in Worten <i>optional</i></span><input id="brNote" maxlength="200" placeholder="z. B. bester Verteidiger fehlt" value="${esc(pick.note)}"></label></div>`:''}
     <button type="button" class="btn pri block" id="brSave" ${err?'disabled':''}>${show?'Festlegen':'Festlegen und Quoten aufdecken'}</button>
-    ${show?'':'<button type="button" class="btn ghost block" id="brSkip">Ohne eigene Linie aufdecken</button>'}
-    <p class="mut sm" style="margin:8px 0 0">− geht Richtung ${esc(g.home_team)}, + Richtung ${esc(g.away_team)}. Danach ist die Linie gesperrt.</p></section>`;
+    ${edit?'<button type="button" class="btn ghost block" id="brCancel">Abbrechen</button>':show?'':'<button type="button" class="btn ghost block" id="brSkip">Ohne eigene Linie aufdecken</button>'}
+    <p class="mut sm" style="margin:8px 0 0">− geht Richtung ${esc(g.home_team)}, + Richtung ${esc(g.away_team)}.</p></section>`;
 }
 // Paper Bet: deine Linie gegen die aktuelle Pinnacle-Linie. Ab 2 Punkten Abstand gibt es den Knopf.
 const PAPER_GAP=2,PAPER_CHECK=5;
